@@ -1,0 +1,504 @@
+% =============================================================================
+% Sección 4 -- Resultados teóricos (Miembro A)
+% Contenido: hipótesis, Lema 1, la KL como función de Lyapunov,
+%            Teorema 1 presentado como estimación ISS, Proposición 1
+%            (escalado con n) y comentarios críticos sobre el artículo.
+% =============================================================================
+\section{Resultados teóricos}\label{sec:resultados}
+
+En toda esta sección trabajamos con la EDO~\eqref{eq:edo} de la
+sección~\ref{sec:modelo}. Una \emph{solución} es una curva
+$t\mapsto\theta(t)$ en el símplex que satisface \eqref{eq:edo} para todo
+$t\ge0$. A partir de aquí no interviene ninguna variable aleatoria: el análisis
+es determinista y $\varepsilon$ se trata como una perturbación desconocida pero
+acotada. Recordemos que suponemos que el flujo deja invariante el símplex
+(sección~\ref{sec:modelo}); la no negatividad de las coordenadas se obtiene en
+el Lema~\ref{lem:suelo}.
+
+\subsection{Hipótesis}
+
+\begin{hipotesis}\label{hip:1}
+Existe $\eta\ge 0$ tal que $\norm{\varepsilon(t)}_\infty\le\eta$ para todo
+$t\ge0$, y todas las entradas de la distribución humana son positivas:
+\[
+  \delta \coloneqq \min_i \theta_{0,i} > 0 .
+\]
+\end{hipotesis}
+
+\begin{hipotesis}\label{hip:2}
+Existe $\thetae\in\simplex$ que satisface la ecuación de equilibrio
+\begin{equation}\label{eq:equilibrio}
+  \tau(\thetae) - \thetae + \mu(\thetah-\thetae) = 0 .
+\end{equation}
+\end{hipotesis}
+
+\begin{observacion}[La Hipótesis~\ref{hip:2} es automática]\label{obs:brouwer}
+La ecuación~\eqref{eq:equilibrio} equivale a $\thetae=G(\thetae)$ con
+$G(\theta)=\big(\tau(\theta)+\mu\thetah\big)/(1+\mu)$. La aplicación $G$ es
+continua y lleva el símplex cerrado en sí mismo (es una media de dos
+distribuciones). Como el símplex es homeomorfo a una bola cerrada, el teorema
+del punto fijo de Brouwer da la existencia de $\thetae$. Además $\thetae$ está
+en el interior, porque $\tau\ge0$ implica
+\begin{equation}\label{eq:thetae-interior}
+  \theta_{e,i} \;\ge\; \frac{\mu\,\theta_{0,i}}{1+\mu} \;\ge\; \frac{\mu\delta}{1+\mu} > 0 .
+\end{equation}
+\end{observacion}
+
+\begin{definicion}
+Sea $\thetaemin=\min_i\theta_{e,i}$ y $\thetaemax=\max_i\theta_{e,i}$. La
+\emph{temperatura inversa normalizada} es $\etaFR\coloneqq 1/(T\,\thetaemin)$.
+\end{definicion}
+
+\subsection{Las trayectorias se alejan del borde}
+
+La métrica de Fisher-Rao y la divergencia KL no están definidas en el borde
+del símplex. El primer paso es ver que las soluciones se separan del borde de
+forma uniforme y en un tiempo finito que no depende de la condición inicial.
+
+\begin{lema}\label{lem:suelo}
+Supongamos la Hipótesis~\ref{hip:1} y $\mu\delta>\eta$. Para cada
+$\kappa\in[0,1)$, sea
+\[
+  \tk \coloneqq \frac{1}{1+\mu}\,\ln\frac{1}{1-\kappa}.
+\]
+Entonces toda solución de \eqref{eq:edo} cumple, para todo $t\ge\tk$ y todo $i$,
+\begin{equation}\label{eq:suelo}
+  \theta_i(t) \;\ge\; \thetalow \coloneqq \frac{\kappa(\mu\delta-\eta)}{1+\mu} .
+\end{equation}
+\end{lema}
+
+\begin{proof}
+Como $\tau_i(\theta)\ge 0$, $\theta_{0,i}\ge\delta$ y $\varepsilon_i\ge-\eta$,
+la coordenada $i$-ésima de \eqref{eq:edo} satisface
+\[
+  \dot\theta_i \;\ge\; -(1+\mu)\,\theta_i + (\mu\delta-\eta).
+\]
+Multiplicando por $e^{(1+\mu)t}$ queda
+$\frac{d}{dt}\big(e^{(1+\mu)t}\theta_i\big)\ge e^{(1+\mu)t}(\mu\delta-\eta)$,
+e integrando entre $0$ y $t$:
+\[
+  \theta_i(t) \;\ge\; e^{-(1+\mu)t}\,\theta_i(0)
+  + \big(1-e^{-(1+\mu)t}\big)\frac{\mu\delta-\eta}{1+\mu}
+  \;\ge\; \big(1-e^{-(1+\mu)t}\big)\frac{\mu\delta-\eta}{1+\mu},
+\]
+porque $\theta_i(0)\ge0$. Para $t\ge\tk$ se tiene $1-e^{-(1+\mu)t}\ge\kappa$,
+y como $\mu\delta-\eta>0$ se obtiene~\eqref{eq:suelo}.
+\end{proof}
+
+\begin{observacion}
+\begin{enumerate}
+\item El mismo cálculo prueba la no negatividad: si alguna coordenada valiera
+  $0$, sería $\dot\theta_i\ge\mu\delta-\eta>0$, así que el campo apunta hacia
+  dentro del símplex. La condición $\mu\delta>\eta$ dice que el empuje del dato
+  humano sobre el resultado más raro supera al peor error de entrenamiento.
+\item El parámetro $\kappa$ es libre y expresa un compromiso: con $\kappa$ más
+  cerca de $1$ el suelo $\thetalow$ es más alto y las cotas posteriores mejoran,
+  pero hay que esperar más, ya que $\tk\to\infty$ cuando $\kappa\to1$. El tiempo
+  $\tk$ es el mismo para todas las condiciones iniciales.
+\item Como $\mu\theta_{0,i}\ge\mu\delta\ge\kappa(\mu\delta-\eta)$, la
+  cota~\eqref{eq:thetae-interior} da también $\theta_{e,i}\ge\thetalow$. Lo
+  usaremos en la demostración del teorema.
+\end{enumerate}
+\end{observacion}
+
+\subsection{La divergencia KL como función de Lyapunov}
+
+Tomamos como candidata a función de Lyapunov
+\[
+  V(\theta) \coloneqq \KL{\theta}{\thetae}
+  = \sum_{i=1}^n \theta_i\log\frac{\theta_i}{\theta_{e,i}},
+\]
+que es no negativa y se anula solo en $\theta=\thetae$. Por el Lema~\ref{lem:suelo},
+a partir de $\tk$ está bien definida y es finita a lo largo de las soluciones.
+
+\begin{lema}\label{lem:derivada}
+A lo largo de cualquier solución de \eqref{eq:edo} que esté en el interior,
+\begin{equation}\label{eq:Vdot}
+  \dot V
+  = \underbrace{\inner{\log\tfrac{\theta}{\thetae}}{\tau(\theta)-\tau(\thetae)}}_{(A)}
+  \;-\;(1+\mu)\underbrace{\inner{\log\tfrac{\theta}{\thetae}}{\theta-\thetae}}_{(B)}
+  \;+\;\underbrace{\inner{\log\tfrac{\theta}{\thetae}}{\varepsilon}}_{(C)} .
+\end{equation}
+\end{lema}
+
+\begin{proof}
+El gradiente es $\nabla V(\theta)=\log(\theta/\thetae)+\one$. Como la
+trayectoria no sale del símplex, $\inner{\one}{\dot\theta}=\frac{d}{dt}\sum_i\theta_i=0$,
+y por tanto $\dot V=\inner{\log(\theta/\thetae)}{\dot\theta}$. Sumamos y
+restamos $\tau(\thetae)$ en \eqref{eq:edo} y usamos \eqref{eq:equilibrio}:
+\[
+  \tau(\thetae)-\theta+\mu(\thetah-\theta)
+  = \big(\thetae-\mu(\thetah-\thetae)\big)-\theta+\mu(\thetah-\theta)
+  = -(1+\mu)(\theta-\thetae).
+\]
+Sustituyendo se obtiene \eqref{eq:Vdot}.
+\end{proof}
+
+Para acotar los tres términos hacen falta tres resultados auxiliares del
+artículo~\cite[Apéndice]{marchi2026}. El primero dice que la softmax es
+Lipschitz en la geometría de Fisher-Rao. El segundo, que la KL es equivalente
+a una norma ponderada de $\log\theta-\log\thetae$. El tercero, que la KL
+controla la distancia de Fisher-Rao (sección~\ref{sec:geometria}).
+
+\begin{lema}[Lema~7 de~\cite{marchi2026}]\label{lem:lipschitz}
+Para todo $\theta\in\simplexint$,
+\[
+  \inner{\log\theta-\log\thetae}{\tau(\theta)-\tau(\thetae)}
+  \;\le\; \etaFR\,\diagnorm{\log\theta-\log\thetae}{\thetae}^2 .
+\]
+\end{lema}
+
+\begin{proof}
+Sea $\varphi=\log\theta$ y $f(\varphi)=T\log\sum_ie^{\varphi_i/T}$. Entonces
+$\nabla f(\varphi)=\tau(\theta)$, es decir, $\tau$ es la softmax de los
+logits $\varphi/T$, y
+$\nabla^2f(\varphi)=\tfrac1T\big(\diag(p)-pp^\top\big)$ con $p=\tau(\theta)$.
+Esta matriz es semidefinida positiva y, para $\norm{v}_2=1$,
+$v^\top(\diag(p)-pp^\top)v\le\sum_ip_iv_i^2\le1$. Así
+$\norm{\nabla^2f}_2\le 1/T$, de modo que $\nabla f$ es $\tfrac1T$-Lipschitz y,
+por Cauchy-Schwarz,
+$\inner{\varphi-\varphi_e}{\nabla f(\varphi)-\nabla f(\varphi_e)}\le\tfrac1T\norm{\varphi-\varphi_e}_2^2$.
+Se concluye con
+$\norm{x}_2^2\le(\thetaemin)^{-1}\diagnorm{x}{\thetae}^2$.
+\end{proof}
+
+\begin{lema}[Lema~8 de~\cite{marchi2026}]\label{lem:sandwich}
+Sea $I=\{\theta\in\simplex:\theta_i\ge\thetalow\ \forall i\}$. Para todo $\theta\in I$,
+\begin{equation}\label{eq:sandwich}
+  c_1\,\diagnorm{\log\theta-\log\thetae}{\thetae}^2
+  \;\le\; V(\theta) \;\le\;
+  c_2\,\diagnorm{\log\theta-\log\thetae}{\thetae}^2,
+  \qquad
+  c_1=\frac{\thetalow}{2\thetaemax},\quad c_2=\frac{1}{2\thetaemin}.
+\end{equation}
+\end{lema}
+
+\begin{proof}[Idea de la demostración]
+Con $r_i=\theta_i/\theta_{e,i}$ y $g(r)=r\log r-(r-1)$, y usando
+$\sum_i\theta_{e,i}(r_i-1)=0$, se tiene $V(\theta)=\sum_i\theta_{e,i}\,g(r_i)$:
+la KL es una divergencia de Bregman. Un cálculo elemental da
+$\tfrac12\min\{r,1\}(\log r)^2\le g(r)\le\tfrac12\max\{r,1\}(\log r)^2$, y en $I$
+se cumple $r_i\ge\thetalow/\thetaemax$. Véase \cite[Lemas~6 y~8]{marchi2026}.
+\end{proof}
+
+El tercero es el Lema~\ref{lem:fr-kl} de la sección~\ref{sec:geometria}:
+$\dFR\le\frac\pi2\sqrt{\mathrm{KL}}$.
+
+\subsection{El Teorema 1 como estimación ISS}
+
+\paragraph{Recordatorio.}
+Un sistema $\dot x=f(x,u)$ es \emph{estable entrada-estado} (ISS) si existen
+$\beta\in\mathcal{KL}$ y $\gamma\in\mathcal{K}$ tales que
+$\norm{x(t)}\le\beta(\norm{x(0)},t)+\gamma(\norm{u}_\infty)$. El estado
+olvida la condición inicial y queda a una distancia de la referencia controlada
+por el tamaño de la entrada. Una forma habitual de probarlo es con una
+\emph{función de Lyapunov ISS}: una $V$ comprendida entre dos funciones de
+clase $\mathcal K_\infty$ del estado, que cumple
+$\dot V\le-\lambda V+\sigma(\norm{u})$.
+
+En nuestro problema:
+\begin{itemize}
+\item el \emph{estado} es la desviación respecto del equilibrio, medida por
+  $\diagnorm{\log\theta-\log\thetae}{\thetae}$ y, al final, por $\dFR(\theta,\thetae)$;
+\item la \emph{entrada} es el error de entrenamiento $\varepsilon$, con
+  $\norm{\varepsilon}_\infty\le\eta$;
+\item la \emph{función de Lyapunov ISS} es $V=\KL{\cdot}{\thetae}$. El
+  Lema~\ref{lem:sandwich} da exactamente las cotas
+  $c_1\norm{\cdot}^2\le V\le c_2\norm{\cdot}^2$.
+\end{itemize}
+Las constantes que aparecen son
+\begin{equation}\label{eq:constantes}
+\begin{gathered}
+  a_1=\frac{1}{c_1}=\frac{2\thetaemax}{\thetalow},\qquad
+  a_2=\sqrt{\frac{n}{c_1\thetalow}},\qquad
+  q=\frac{2\etaFR\thetaemax}{\kappa(\mu\delta-\eta)},\\[2pt]
+  \lambda=\tfrac12\big((1+\mu)-\etaFR a_1\big)=\tfrac12(1+\mu)(1-q).
+\end{gathered}
+\end{equation}
+
+\begin{proposicion}[Desigualdad de Lyapunov ISS]\label{prop:iss-lyap}
+Supongamos las Hipótesis~\ref{hip:1}--\ref{hip:2}, fijemos $\kappa\in[0,1)$
+y supongamos
+\begin{equation}\label{eq:umbral}
+  \mu \;\ge\; \max\left\{\frac{1+T\etaFR\kappa}{T\delta\kappa},\;
+  \frac{\eta+2\etaFR/\kappa}{\delta}\right\}.
+\end{equation}
+Entonces $\lambda>0$ y, a lo largo de toda solución de \eqref{eq:edo}, para
+$t\ge\tk$,
+\begin{equation}\label{eq:iss-lyap}
+  \dot V \;\le\; -\lambda V + \sigma(\eta),
+  \qquad \sigma(\eta)\coloneqq\frac{a_2^2\,\eta^2}{4\lambda}.
+\end{equation}
+\end{proposicion}
+
+\begin{proof}
+El segundo término de \eqref{eq:umbral} da $\mu\delta-\eta\ge2\etaFR/\kappa>0$,
+así que el Lema~\ref{lem:suelo} se aplica y, para $t\ge\tk$, la trayectoria
+está en $I$. Acotamos los términos de \eqref{eq:Vdot}.
+
+\emph{(A)} Por los Lemas~\ref{lem:lipschitz} y~\ref{lem:sandwich},
+$(A)\le\etaFR\diagnorm{\log\theta-\log\thetae}{\thetae}^2\le\etaFR\,a_1V$.
+
+\emph{(B)} Desarrollando el producto escalar,
+$(B)=\KL{\theta}{\thetae}+\KL{\thetae}{\theta}\ge V$, luego
+$-(1+\mu)(B)\le-(1+\mu)V$.
+
+\emph{(C)} Por Hölder, $(C)\le\eta\,\norm{\log\theta-\log\thetae}_1$. Con
+$x_i=\log\theta_i-\log\theta_{e,i}$ y Cauchy-Schwarz,
+\[
+  \norm{x}_1=\sum_i\frac{1}{\sqrt{\theta_{e,i}}}\sqrt{\theta_{e,i}}\,|x_i|
+  \le\Big(\sum_i\frac1{\theta_{e,i}}\Big)^{1/2}\diagnorm{x}{\thetae}
+  \le\sqrt{\frac{n}{\thetalow}}\sqrt{\frac{V}{c_1}} = a_2\sqrt V,
+\]
+donde hemos usado $\theta_{e,i}\ge\thetalow$ (Observación tras el Lema~\ref{lem:suelo}).
+
+Juntando los tres términos,
+\[
+  \dot V\le-\big((1+\mu)-\etaFR a_1\big)V+a_2\,\eta\sqrt V .
+\]
+Por la desigualdad de Young, $ab\le\lambda a^2+b^2/(4\lambda)$ con
+$a=\sqrt V$ y $b=a_2\eta$, se tiene
+$a_2\eta\sqrt V\le\lambda V+a_2^2\eta^2/(4\lambda)$. Con la elección de
+$\lambda$ en \eqref{eq:constantes} se cumple $(1+\mu)-\etaFR a_1-\lambda=\lambda$,
+lo que da \eqref{eq:iss-lyap}.
+
+Queda ver que $\lambda>0$, es decir, $q<1$. Como $\mu\delta-\eta\ge2\etaFR/\kappa$,
+se tiene $q\le\thetaemax$, y $\thetaemax<1$ porque $\thetae$ está en el
+interior y $n\ge2$.
+\end{proof}
+
+\begin{teorema}[Teorema~1 de~\cite{marchi2026}, forma ISS]\label{thm:iss}
+En las condiciones de la Proposición~\ref{prop:iss-lyap}, toda solución de
+\eqref{eq:edo} cumple, para $t\ge\tk$,
+\begin{equation}\label{eq:iss}
+  \dFR\big(\theta(t),\thetae\big)
+  \;\le\;
+  \underbrace{\frac{\pi}{2}\sqrt{e^{-\lambda(t-\tk)}\,\KL{\theta(\tk)}{\thetae}}}_{\beta\left(\KL{\theta(\tk)}{\thetae},\;t-\tk\right)}
+  \;+\;
+  \underbrace{\epsFR}_{\gamma(\eta)},
+\end{equation}
+con ganancia
+\begin{equation}\label{eq:epsFR}
+  \gamma(\eta)=\epsFR
+  = \frac{\pi\,\eta\,\sqrt{n\,\thetaemax}}
+         {\sqrt2\,\kappa(\mu\delta-\eta)\big(1-q\big)} .
+\end{equation}
+En particular,
+$\limsup_{t\to\infty}\dFR(\theta(t),\thetae)\le\epsFR$, y si $\eta=0$ toda
+solución converge a $\thetae$ exponencialmente.
+\end{teorema}
+
+\begin{proof}
+De \eqref{eq:iss-lyap},
+$\frac{d}{dt}\big(e^{\lambda t}V\big)\le\sigma(\eta)e^{\lambda t}$. Integrando
+entre $\tk$ y $t$,
+\[
+  V(t)\le e^{-\lambda(t-\tk)}V(\tk)+\frac{\sigma(\eta)}{\lambda}\big(1-e^{-\lambda(t-\tk)}\big)
+  \le e^{-\lambda(t-\tk)}V(\tk)+\rho^2,
+  \qquad \rho^2\coloneqq\frac{\sigma(\eta)}{\lambda}=\frac{a_2^2\eta^2}{4\lambda^2}.
+\]
+Por el Lema~\ref{lem:fr-kl} y $\sqrt{a+b}\le\sqrt a+\sqrt b$,
+$\dFR(\theta(t),\thetae)\le\frac{\pi}{2}\sqrt{e^{-\lambda(t-\tk)}V(\tk)}+\frac{\pi}{2}\rho$.
+Falta calcular $\epsFR\coloneqq\frac{\pi}{2}\rho$. Usando
+$c_1\thetalow=\thetalow^2/(2\thetaemax)$, $\thetalow=\kappa(\mu\delta-\eta)/(1+\mu)$
+y $2\lambda=(1+\mu)(1-q)$,
+\[
+  \rho^2=\frac{n\eta^2}{c_1\thetalow\,(2\lambda)^2}
+  =\frac{2n\eta^2\thetaemax}{\thetalow^2(1+\mu)^2(1-q)^2}
+  =\frac{2n\eta^2\thetaemax}{\kappa^2(\mu\delta-\eta)^2(1-q)^2},
+\]
+y multiplicando por $\pi/2$ se obtiene \eqref{eq:epsFR}.
+\end{proof}
+
+\begin{observacion}[Lectura ISS y matices]\label{obs:iss}
+\begin{enumerate}
+\item \textbf{Estructura ISS.} El término $\beta(s,r)=\frac{\pi}{2}\sqrt{s}\,e^{-\lambda r/2}$
+  es de clase $\mathcal{KL}$: la influencia del estado en $\tk$ desaparece
+  exponencialmente. La ganancia $\gamma(\eta)=\epsFR$ es creciente en $\eta$
+  y vale $0$ en $\eta=0$. El radio final está controlado solo por el tamaño
+  del error de entrenamiento.
+\item \textbf{Es una estimación ISS con entradas acotadas, no ISS global.}
+  La ganancia solo está definida para $\eta<\mu\delta$, y $\lambda$, $a_2$ y
+  $\thetalow$ dependen de la cota $\eta$. Además, la estimación empieza en
+  $\tk$ y no en $t=0$: antes de $\tk$ la trayectoria puede estar cerca del
+  borde, donde $V$ no está controlada.
+\item \textbf{Unicidad del equilibrio.} Con $\eta=0$ toda solución converge a
+  $\thetae$. Cualquier otro equilibrio sería una solución constante que no
+  converge a $\thetae$, así que, bajo \eqref{eq:umbral}, $\thetae$ es único.
+  Con $\mu$ pequeño la unicidad puede fallar: es la situación de colapso,
+  con equilibrios cerca de los vértices.
+\item \textbf{El umbral es implícito.} $\etaFR=1/(T\thetaemin)$ depende de
+  $\thetae$, que a su vez depende de $\mu$, así que \eqref{eq:umbral} no
+  se puede despejar. El script \texttt{mu\_star.py} resuelve el equilibrio
+  para cada $\mu$ y busca el menor $\mu$ que cumple la condición. Para $\mu$
+  grande, $\thetae\approx\thetah$, $\etaFR\approx1/(T\delta)$ y manda el segundo
+  término: $\mustarFR\approx 2/(T\kappa\delta^2)$.
+\item \textbf{Sobre la condición \eqref{eq:umbral}.} En la demostración solo
+  se usa el segundo término del máximo; el primero no interviene en ningún
+  paso. Además, el segundo implica $\mu\delta>\eta$, así que esa hipótesis
+  del enunciado original es redundante.
+\end{enumerate}
+\end{observacion}
+
+\subsection{Escalado con la dimensión}\label{sec:escalado}
+
+Veamos ahora cómo deben crecer los umbrales y los radios cuando aumenta el
+número de resultados $n$. Fijamos $T$, $\kappa$ y $\eta>0$, y hacemos depender
+de $n$ la distribución humana y la proporción de dato humano:
+\[
+  \delta_n=\Theta\big(n^{-\beta_0}\big),\qquad \mu_n=\Theta\big(n^{p}\big),
+\]
+con $\beta_0\ge1$ (siempre $\delta_n\le1/n$) y $p>0$. Para Zipf de exponente
+$s$, $\delta_n=n^{-s}/\sum_jj^{-s}$, y en el rango $n\in[10,10^4]$ se comporta
+como $\beta_0\approx1{,}2$ si $s=1{,}1$. Comparamos el radio euclídeo de
+\cite{gharesifard2025},
+\begin{equation}\label{eq:epsEuc}
+  \epsEuc=\frac{\eta\,\kappa(\mu\delta-\eta)T}{(\mu+1)\big(\kappa(\mu\delta-\eta)T-1\big)},
+\end{equation}
+válido cuando $\kappa(\mu\delta-\eta)T>1$, con el radio de Fisher-Rao
+\eqref{eq:epsFR}. El enunciado siguiente corrige y completa la Proposición~1
+de~\cite{marchi2026} (ver la Observación~\ref{obs:prop1}).
+
+\begin{proposicion}[Proposición~1 de~\cite{marchi2026}, corregida]\label{prop:escalado}
+En las condiciones anteriores:
+\begin{enumerate}
+\item \emph{(Euclídea.)} Si $p>\beta_0$, la cota \eqref{eq:epsEuc} es válida
+  para $n$ grande y $\epsEuc=\Theta(n^{-p})$.
+\item \emph{(Fisher-Rao.)} Si $p>2\beta_0$, la condición \eqref{eq:umbral} se
+  cumple para $n$ grande y
+  \[
+    \epsFR=O\big(n^{\frac12+\beta_0-p}\big).
+  \]
+  Si además $\max_i\theta_{0,i}\ge c>0$ para todo $n$ (por ejemplo, Zipf con
+  $s>1$), entonces $\epsFR=\Theta\big(n^{\frac12+\beta_0-p}\big)$.
+\item \emph{(Necesidad para el Teorema~\ref{thm:iss}.)} Si $p<2\beta_0$, la
+  condición \eqref{eq:umbral} falla para $n$ grande y el teorema no da
+  ninguna garantía.
+\end{enumerate}
+\end{proposicion}
+
+\begin{proof}
+Necesitamos primero acotar $\thetae$. De \eqref{eq:equilibrio},
+$\thetae=\big(\tau(\thetae)+\mu\thetah\big)/(1+\mu)$ con $0\le\tau_i\le1$, así que
+\begin{equation}\label{eq:thetae-cotas}
+  \frac{\mu\,\theta_{0,i}}{1+\mu}\;\le\;\theta_{e,i}\;\le\;\theta_{0,i}+\frac{1}{1+\mu}.
+\end{equation}
+Aplicándolo al índice donde $\theta_{0,i}=\delta$, y a todos los índices
+para la cota inferior,
+$\frac{\mu\delta}{1+\mu}\le\thetaemin\le\delta+\frac1{1+\mu}$.
+
+\emph{(1)} Si $p>\beta_0$, $a\coloneqq\kappa(\mu_n\delta_n-\eta)T=\Theta(n^{p-\beta_0})\to\infty$,
+así que la cota es válida para $n$ grande y
+$\epsEuc=\frac{\eta}{\mu_n+1}\cdot\frac{a}{a-1}=\Theta(n^{-p})$.
+
+\emph{(2)} Si $p>2\beta_0$, entonces $1/(1+\mu_n)=O(n^{-p})=o(\delta_n)$ y,
+por las cotas de $\thetaemin$, $\thetaemin=\Theta(n^{-\beta_0})$ y
+$\etaFR=\Theta(n^{\beta_0})$. El lado derecho de \eqref{eq:umbral} es
+$\max\{\frac1{T\delta\kappa}+\frac{\etaFR}{\delta},\frac{\eta}{\delta}+\frac{2\etaFR}{\kappa\delta}\}=\Theta(n^{2\beta_0})=o(\mu_n)$,
+así que la condición se cumple para $n$ grande. Además
+$q\le2\etaFR/\big(\kappa(\mu_n\delta_n-\eta)\big)=\Theta(n^{2\beta_0-p})\to0$
+y $\mu_n\delta_n-\eta=\Theta(n^{p-\beta_0})$. Como $\thetaemax\le1$, de
+\eqref{eq:epsFR} se obtiene
+$\epsFR=O\big(\sqrt n/n^{p-\beta_0}\big)=O(n^{\frac12+\beta_0-p})$. Si
+$\max_i\theta_{0,i}\ge c$, por \eqref{eq:thetae-cotas} se tiene
+$\thetaemax\ge\frac{\mu c}{1+\mu}\ge c/2$ para $n$ grande, y la misma cuenta
+da la cota inferior.
+
+\emph{(3)} El lado derecho de \eqref{eq:umbral} es al menos
+$\frac{2\etaFR}{\kappa\delta}=\frac{2}{\kappa T\,\delta\,\thetaemin}$. Si
+$\beta_0\le p<2\beta_0$, se tiene
+$\thetaemin\le\delta+\frac1{1+\mu}=O(n^{-\beta_0})$, y el lado derecho es
+$\Omega(n^{2\beta_0})$, que acaba superando a $\mu_n=\Theta(n^p)$. Si
+$p<\beta_0$, se tiene $\thetaemin=O(n^{-p})$, el lado derecho es
+$\Omega(n^{\beta_0+p})$, y tampoco se cumple.
+\end{proof}
+
+\begin{corolario}\label{cor:escalado}
+Para garantizar un radio $O(n^{-r})$ basta
+$p\ge r$ (y $p>\beta_0$) en el caso euclídeo, mientras que en Fisher-Rao hace
+falta $p>2\beta_0$ y $p\ge\frac12+\beta_0+r$. Por ejemplo, para $r=1$ y
+$\beta_0$ cerca de $1$, la cota euclídea sugiere $\mu_n\sim n$, mientras que la
+de Fisher-Rao necesita $\mu_n\sim n^{5/2+\gamma}$ con $\gamma>0$.
+\end{corolario}
+
+Los umbrales numéricos de \texttt{mu\_star.py} (Figura~\ref{fig:F3})
+confirman el apartado~(3): $\mustarFR\approx2/(T\kappa\delta^2)$ crece como
+$n^{2\beta_0}$ y $\mustarEuc\approx1/(T\kappa\delta)$ como $n^{\beta_0}$. Las
+pendientes en escala log-log son $2{,}45$ y $1{,}225$, exactamente una el doble de
+la otra. (Con solo $n\in\{10,100,1000\}$ el ajuste da $2{,}52$ y $1{,}26$;
+véase la \cref{tab:umbrales}.) El factor entre ambos, $\approx2/\delta$, es de
+$\sim\!2\cdot10^4$ para $n=1000$. En la \cref{sec:nivel1} se comparan los dos
+umbrales con el umbral empírico de la simulación.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{F3_mustar.pdf}
+  \caption{Umbrales teóricos de dato humano en función de $n$, calculados
+  con \texttt{mu\_star.py}: $\mustarFR$ es el menor $\mu$ que cumple las
+  hipótesis del Teorema~\ref{thm:iss} y $\mustarEuc$ el menor $\mu$ que hace
+  válida la cota euclídea \eqref{eq:epsEuc}. Las líneas corresponden a $T=0{,}8$
+  y las bandas a $T\in[0{,}7;\,1{,}2]$. Las pendientes, $\approx2{,}45$ y
+  $\approx1{,}23$, corresponden a $n^{2\beta_0}$ y $n^{\beta_0}$ con
+  $\beta_0\approx1{,}2$.}
+  \label{fig:F3}
+\end{figure}
+
+\begin{observacion}[Diferencias con la Proposición~1 del artículo]\label{obs:prop1}
+\begin{enumerate}
+\item El artículo enuncia $\epsFR=\Theta(\cdot)$, pero su demostración solo
+  da una cota superior: usa $\thetaemax\le1$ y desigualdades $\le$. Sin una
+  cota inferior para $\thetaemax$ solo se obtiene $O(\cdot)$. Con la
+  hipótesis adicional $\max_i\theta_{0,i}\ge c$ el $\Theta$ sí se cumple.
+  Los resultados son cotas superiores en los dos casos, así que la
+  proposición compara \emph{garantías}, no comportamientos reales.
+\item Tras la proposición, el artículo afirma que $\mu_n\sim n$ no impide que
+  el error de Fisher-Rao crezca. Pero $p=1$ queda fuera de las hipótesis
+  ($p>2\beta_0>2$). La afirmación correcta es la del apartado~(3): con
+  $p<2\beta_0$ el teorema no da garantía. Eso no prueba que el modelo
+  colapse; para ello haría falta una cota inferior que el artículo no tiene.
+\item El artículo usa $\max_i\theta_{e,i}\le1-\Theta(n^{1-\beta_0})$, que con
+  $\beta_0>1$ no aporta nada respecto de $\le1$.
+\end{enumerate}
+\end{observacion}
+
+\subsection{Comentarios críticos sobre el artículo}\label{sec:criticas}
+
+Reunimos aquí los puntos débiles o imprecisos que hemos encontrado. Ninguno
+invalida los resultados, pero cambian cómo hay que leerlos.
+\begin{enumerate}
+\item \textbf{Solo hay condiciones suficientes.} El Teorema~\ref{thm:iss} dice
+  que $\mu\ge\mustarFR$ basta para evitar el colapso, pero no que haga falta.
+  El ``umbral mínimo'' del título es en realidad un umbral que basta, y la
+  simulación muestra que está muy lejos del necesario: el umbral empírico es
+  $\muemp\approx1{,}2$--$2{,}7$, frente a $\mustarFR$ entre $2{,}9\cdot10^3$ y
+  $3{,}1\cdot10^8$ (\cref{tab:umbrales,fig:F4}).
+\item \textbf{El umbral es implícito}: depende de $\thetae$, que depende de
+  $\mu$ (Observación~\ref{obs:iss}). Además es muy conservador:
+  $\mustarFR\approx2/(T\kappa\delta^2)$ es del orden de $3\cdot10^8$ para
+  $n=1000$.
+\item \textbf{La dependencia en $T$ no es la que cabría esperar.} El umbral
+  baja al subir $T$, porque la constante de Lipschitz de la softmax es $1/T$.
+  Sin embargo, con $T>1$ también hay colapso (hacia la uniforme). La cota no
+  distingue bien los dos regímenes.
+\item \textbf{$\Theta$ frente a $O$} y \textbf{el escalado de $\mu$ es
+  heurístico} (Observación~\ref{obs:prop1}).
+\item \textbf{Hay un factor $2$ en la distancia.} Con la métrica $g_\theta$
+  tal como la define el artículo, la distancia geodésica es
+  $2\arccos\sum_i\sqrt{\theta_i\vartheta_i}$, no la \eqref{eq:dFR}. Las
+  constantes de los Lemas~\ref{lem:hel-fr} y~\ref{lem:fr-kl} corresponden a
+  la versión sin el $2$ (sección~\ref{sec:geometria}).
+\item \textbf{Hay hipótesis redundantes.} La Hipótesis~\ref{hip:2} se deduce
+  de Brouwer (Observación~\ref{obs:brouwer}); $\mu\delta>\eta$ se deduce de
+  \eqref{eq:umbral}; y el primer término del máximo en \eqref{eq:umbral} no se
+  usa en la demostración.
+\item \textbf{La notación es descuidada.} $\epsFR$ designa dos cantidades
+  distintas en la demostración (antes y después de multiplicar por $\pi/2$);
+  a $\Theta(k)$ se le llama ``modelo'' aunque es un punto del símplex y no
+  una función $\phi$; y el Lema~5 del apéndice se enuncia y demuestra pero
+  no se usa.
+\item \textbf{El modelo simplifica.} La temperatura se aplica a la
+  distribución completa, mientras que los LLM la aplican token a token, y no
+  hay truncamiento (top-$p$, top-$k$). Además, $\mu$ es constante en el
+  tiempo y la reducción del proceso estocástico a la EDO, importada
+  de~\cite{gharesifard2025}, solo describe el comportamiento asintótico.
+\end{enumerate}

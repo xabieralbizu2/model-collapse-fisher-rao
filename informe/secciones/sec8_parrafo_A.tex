@@ -1,0 +1,21 @@
+% Sección 8 -- párrafo del Miembro A (teoría)
+\paragraph{Teoría.}
+El resultado principal del artículo es una estimación ISS: la divergencia KL
+al equilibrio es una función de Lyapunov, el error de entrenamiento actúa como
+entrada y el radio $\epsFR$ es la ganancia (\cref{thm:iss}). Medir en
+Fisher-Rao es lo correcto, porque la distancia euclídea entre distribuciones
+tiende a cero en dimensión alta y da garantías vacías. Pero el umbral
+resultante es solo suficiente, es implícito y escala como $1/\delta^2$, es
+decir, como $n^{2\beta_0}$. Por debajo de ese crecimiento el teorema no dice
+nada, lo que no equivale a que el modelo colapse. La simulación explica la
+distancia entre teoría y práctica. El teorema controla las fluctuaciones
+alrededor de $\thetae$ con constantes de peor caso (la constante de Lipschitz
+$1/(T\thetaemin)$ de la softmax y un factor $\sqrt n$), mientras que lo que
+decide el colapso en la práctica es el sesgo del propio equilibrio. Ese sesgo
+admite la cota elemental $\norm{\thetae-\thetaz}_\infty\le1/(1+\mu)$, que no
+depende de $n$ y es coherente con un umbral empírico de orden uno. Una cota
+del sesgo en Fisher-Rao que no dependa de la dimensión sería el resultado
+teórico que falta. Por último, un regularizador KL hacia $\thetaz$ con el
+gradiente natural equivale exactamente a más dato humano,
+$\mueff=\mu+\lreg$ (\cref{prop:mueff}), lo que da una forma barata de ahorrar
+dato humano si se dispone de una buena referencia.

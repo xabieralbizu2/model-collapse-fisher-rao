@@ -1,0 +1,15 @@
+% Sección 8 -- párrafo del Miembro B (simulación)
+\paragraph{Simulación.}
+Las garantías del paper son correctas: en nuestras simulaciones la cota del
+Teorema~1 nunca se viola, ni siquiera con perturbaciones adversarias. Pero son
+muy conservadoras. En el proceso simulado basta con una proporción de dato
+humano de orden uno ($\mu\approx1$--$3$) para que el modelo no se aleje de la
+distribución humana, casi sin depender del número de resultados, mientras que
+los umbrales teóricos piden entre $10^{3}$ y $10^{8}$ veces más y crecen como
+$1/\delta^{2}$. La razón es que el colapso que se observa no es una falta de
+convergencia, sino que el equilibrio al que el modelo converge de forma estable
+está sesgado respecto de $\thetaz$; ese sesgo decae aproximadamente como $1/(1+\mu)$ y no
+depende apenas de $n$, mientras que el radio del teorema solo mide el ruido
+alrededor del equilibrio. Por último, acumular los datos es esencial: si se
+reemplazan en cada generación aparecen un suelo de ruido y la pérdida de los
+resultados raros.

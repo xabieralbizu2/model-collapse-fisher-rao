@@ -1,0 +1,109 @@
+% =============================================================================
+% Sección 7.1 -- Equivalencia mu_eff = mu + lambda_reg (Miembro A)
+% La usa el Miembro C en la sección 7.2 (regularizador en los bigramas).
+% =============================================================================
+\subsection{El regularizador equivale a más dato humano}\label{sec:mueff}
+
+Supongamos que, además de mezclar dato humano, el entrenamiento penaliza que
+el modelo se aleje de una distribución de referencia. En esta sección la
+referencia es la propia distribución humana $\thetah$; el caso de una
+referencia aproximada queda fuera.
+
+\begin{definicion}\label{def:reg}
+El \emph{regularizador} es $R(\theta)\coloneqq\KL{\thetah}{\theta}
+=\sum_i\theta_{0,i}\log(\theta_{0,i}/\theta_i)$, con peso $\lreg\ge0$.
+La dinámica regularizada añade a \eqref{eq:edo} un descenso por el
+gradiente natural (de Fisher-Rao) de $R$:
+\begin{equation}\label{eq:edo-reg}
+  \dot\theta = \tau(\theta)-\theta+\mu(\thetah-\theta)+\varepsilon
+  \;-\;\lreg\,\gradFR R(\theta).
+\end{equation}
+\end{definicion}
+
+Recordemos que el gradiente natural $\gradFR R(\theta)$ es el único vector
+tangente $v\in\Tsimplex$ tal que $g_\theta(v,u)=dR_\theta(u)$ para todo
+$u\in\Tsimplex$, donde $g_\theta(v,u)=\sum_iv_iu_i/\theta_i$ es la métrica de
+Fisher-Rao. Es la dirección de máximo crecimiento de $R$ medida con esa
+métrica, en lugar de con la euclídea.
+
+\begin{lema}\label{lem:grad-nat}
+Para todo $\theta\in\simplexint$, $\gradFR R(\theta)=\theta-\thetah$.
+\end{lema}
+
+\begin{proof}
+El vector $v=\theta-\thetah$ es tangente, porque $\sum_iv_i=1-1=0$. Para
+$u\in\Tsimplex$, la diferencial es
+$dR_\theta(u)=\sum_i\partial_iR\,u_i=-\sum_i\theta_{0,i}u_i/\theta_i$, y
+\[
+  g_\theta(v,u)=\sum_i\frac{(\theta_i-\theta_{0,i})\,u_i}{\theta_i}
+  =\sum_iu_i-\sum_i\frac{\theta_{0,i}u_i}{\theta_i}
+  =-\sum_i\frac{\theta_{0,i}u_i}{\theta_i}=dR_\theta(u),
+\]
+usando $\sum_iu_i=0$. Como $g_\theta$ es un producto escalar, ese $v$ es único.
+\end{proof}
+
+\begin{proposicion}[$\mueff=\mu+\lreg$]\label{prop:mueff}
+La dinámica regularizada \eqref{eq:edo-reg} es
+\[
+  \dot\theta=\tau(\theta)-\theta+(\mu+\lreg)(\thetah-\theta)+\varepsilon,
+\]
+es decir, la ecuación \eqref{eq:edo} con $\mu$ sustituido por
+$\mueff\coloneqq\mu+\lreg$. En consecuencia, el Lema~\ref{lem:suelo}, la
+Proposición~\ref{prop:iss-lyap} y el Teorema~\ref{thm:iss} valen con $\mueff$
+en lugar de $\mu$, incluidos el equilibrio \eqref{eq:equilibrio}, el umbral
+\eqref{eq:umbral} y el radio \eqref{eq:epsFR}. En particular, se evita el
+colapso con la garantía del Teorema~\ref{thm:iss} si
+\[
+  \mu \;\ge\; \mustarFR-\lreg ,
+\]
+así que cada unidad de peso del regularizador ahorra una unidad de
+proporción de dato humano.
+\end{proposicion}
+
+\begin{proof}
+Por el Lema~\ref{lem:grad-nat},
+$-\lreg\gradFR R(\theta)=\lreg(\thetah-\theta)$, que se suma al término
+$\mu(\thetah-\theta)$. Las demostraciones de la sección~\ref{sec:resultados}
+solo usan la forma de la ecuación y las Hipótesis~\ref{hip:1}--\ref{hip:2},
+y nunca que $\mu$ provenga de la proporción de datos, así que se aplican sin
+cambios.
+\end{proof}
+
+\begin{observacion}[Por qué importa la geometría]
+La equivalencia exacta depende de usar a la vez la divergencia KL y el
+gradiente natural. Con el gradiente euclídeo, proyectado sobre $\Tsimplex$, el
+mismo regularizador da $+\lreg\big(\thetah/\theta-\overline{(\thetah/\theta)}\,\one\big)$
+(el gradiente euclídeo de $R$ es $-\thetah/\theta$, con la división componente a componente),
+donde la barra indica la media de las componentes. Ese término no es lineal y
+es muy fuerte cerca del borde, así que no es equivalente a ningún $\mu$. La
+comparación con una penalización de Hellinger al cuadrado con gradiente
+euclídeo es la del Miembro~C (sección~7.2).
+\end{observacion}
+
+\paragraph{Versión por rondas (para la implementación).}
+En la práctica no se integra \eqref{eq:edo-reg}, sino que en cada ronda el
+modelo se entrena minimizando entropía cruzada más penalización:
+\[
+  \Theta(k+1)=\arg\min_{\theta\in\simplex}
+  \Big[-\sum_i\hat p_i\log\theta_i+\lambda'\,\KL{\thetah}{\theta}\Big]
+  =\frac{\hat p+\lambda'\thetah}{1+\lambda'},
+\]
+donde $\hat p$ es la distribución empírica de los datos acumulados $D_{k+1}$.
+El mínimo se obtiene igualando a cero la derivada con un multiplicador de
+Lagrange para $\sum_i\theta_i=1$. Repitiendo la derivación de la EDO con
+pasos $\gamma_k=\alpha_k/\ell_{k+1}$ para $\hat p$ y pasando a la variable
+$\theta=(\hat p+\lambda'\thetah)/(1+\lambda')$, se obtiene
+\[
+  \dot\theta=\frac{1}{1+\lambda'}\Big[\tau(\theta)-\theta
+  +\big(\mu+\lambda'(1+\mu)\big)(\thetah-\theta)\Big],
+\]
+es decir, la misma dinámica con el tiempo reescalado por $1/(1+\lambda')$
+(que no cambia el comportamiento límite) y
+\[
+  \mueff=\mu+\lambda'(1+\mu).
+\]
+Por tanto, para que la versión por rondas tenga $\mueff=\mu+\lreg$ hay que
+tomar $\lambda'=\lreg/(1+\mu)$. Lo hemos comprobado numéricamente
+($n=20$, $T=0{,}7$, $\mu=0{,}5$, $\lambda'=0{,}8$): el bucle sin ruido converge al
+equilibrio con $\mueff=\mu+\lambda'(1+\mu)$, con un error de $2\cdot10^{-4}$,
+y no al de $\mu+\lambda'$, que queda a $5\cdot10^{-2}$.

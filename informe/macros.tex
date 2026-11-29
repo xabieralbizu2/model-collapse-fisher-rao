@@ -1,0 +1,76 @@
+% =============================================================================
+% macros.tex -- Notación común del proyecto MDIA (A + B)
+% Regla del grupo: nadie cambia este archivo sin avisar a los otros dos.
+% Los paquetes se cargan en informe.tex; aquí solo hay definiciones.
+% =============================================================================
+
+% ---------- Entornos (en español) ----------
+\theoremstyle{plain}
+\newtheorem{teorema}{Teorema}
+\newtheorem{lema}{Lema}
+\newtheorem{proposicion}{Proposición}
+\newtheorem{corolario}{Corolario}
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+\newtheorem{hipotesis}{Hipótesis}
+\theoremstyle{remark}
+\newtheorem{observacion}{Observación}
+\renewcommand{\proofname}{Demostración}
+
+% ---------- Nombres para \cref ----------
+\crefname{section}{sección}{secciones}\Crefname{section}{Sección}{Secciones}
+\crefname{subsection}{sección}{secciones}\Crefname{subsection}{Sección}{Secciones}
+\crefname{appendix}{apéndice}{apéndices}\Crefname{appendix}{Apéndice}{Apéndices}
+\crefname{table}{tabla}{tablas}\Crefname{table}{Tabla}{Tablas}
+\crefname{figure}{figura}{figuras}\Crefname{figure}{Figura}{Figuras}
+\crefname{equation}{ecuación}{ecuaciones}\Crefname{equation}{Ecuación}{Ecuaciones}
+\crefname{teorema}{teorema}{teoremas}\Crefname{teorema}{Teorema}{Teoremas}
+\crefname{lema}{lema}{lemas}\Crefname{lema}{Lema}{Lemas}
+\crefname{proposicion}{proposición}{proposiciones}\Crefname{proposicion}{Proposición}{Proposiciones}
+\crefname{corolario}{corolario}{corolarios}\Crefname{corolario}{Corolario}{Corolarios}
+\crefname{definicion}{definición}{definiciones}\Crefname{definicion}{Definición}{Definiciones}
+\crefname{hipotesis}{hipótesis}{hipótesis}\Crefname{hipotesis}{Hipótesis}{Hipótesis}
+\crefname{observacion}{observación}{observaciones}\Crefname{observacion}{Observación}{Observaciones}
+
+% ---------- Conjuntos ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\simplex}{\Delta^{n}}                       % símplex cerrado
+\newcommand{\simplexint}{\Delta^{n}_{\mathrm{int}}}     % interior: todas las coordenadas > 0
+\newcommand{\Tsimplex}{T_{\theta}\Delta^{n}}            % espacio tangente {u : sum u_i = 0}
+
+% ---------- Distribuciones y parámetros ----------
+\newcommand{\thetah}{\theta_{0}}                        % distribución humana (A)
+\newcommand{\thetaz}{\theta_{0}}                        % ídem (B); son la misma
+\newcommand{\thetae}{\theta_{e}}                        % equilibrio
+\newcommand{\thetaemin}{\theta_{e}^{\min}}
+\newcommand{\thetaemax}{\theta_{e}^{\max}}
+\newcommand{\thetalow}{\underline{\theta}}              % suelo uniforme del Lema de suelo
+\newcommand{\tk}{t_{\kappa}}
+\newcommand{\etaFR}{\eta_{\mathrm{FR}}}                 % 1/(T theta_e^min)
+\newcommand{\Thetak}{\Theta(k)}                         % modelo en la generación k (B)
+
+% ---------- Distancias y divergencias ----------
+\newcommand{\dFR}{d_{\mathrm{FR}}}                      % distancia de Fisher-Rao
+\newcommand{\dEuc}{d_{\mathrm{Euc}}}                    % distancia euclídea (B)
+\newcommand{\Hel}{H}                                    % distancia de Hellinger
+\newcommand{\DKL}{D_{\mathrm{KL}}}                      % símbolo KL sin argumentos
+\newcommand{\KL}[2]{D_{\mathrm{KL}}\!\left(#1\,\middle\|\,#2\right)}  % KL con argumentos
+
+% ---------- Radios y umbrales ----------
+\newcommand{\epsFR}{\epsilon_{\mathrm{FR}}}             % radio Fisher-Rao
+\newcommand{\epsEuc}{\epsilon_{\mathrm{Euc}}}           % radio euclídeo de [Gharesifard-Tabuada]
+\newcommand{\mustarFR}{\mu^{*}_{\mathrm{FR}}}           % umbral del Teorema (mu_star.py)
+\newcommand{\mustarEuc}{\mu^{*}_{\mathrm{Euc}}}         % umbral euclídeo (mu_star.py)
+\newcommand{\muemp}{\mu_{\mathrm{emp}}}                 % umbral empírico (B)
+\newcommand{\muode}{\mu_{\mathrm{EDO}}}                 % umbral del equilibrio de la EDO (B)
+\newcommand{\mueff}{\mu_{\mathrm{eff}}}                 % mu efectivo con regularizador
+\newcommand{\lreg}{\lambda_{\mathrm{reg}}}              % peso del regularizador
+\newcommand{\gradFR}{\operatorname{grad}_{\mathrm{FR}}} % gradiente natural
+
+% ---------- Operadores ----------
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\inner}[2]{\left\langle #1,\, #2\right\rangle}
+\newcommand{\diagnorm}[2]{\left\lVert #1\right\rVert_{\operatorname{diag}(#2)}}
+\newcommand{\one}{\mathbf{1}}
+\DeclareMathOperator{\diag}{diag}

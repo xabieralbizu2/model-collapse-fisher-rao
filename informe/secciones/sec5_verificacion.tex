@@ -1,0 +1,112 @@
+% =============================================================================
+% Sección 5 -- Verificación numérica de la cota (Miembro B)
+% =============================================================================
+\section{Verificación numérica de la cota}\label{sec:verificacion}
+
+En esta sección comprobamos numéricamente el \cref{thm:iss}: integramos la EDO
+\eqref{eq:edo} con perturbaciones que respetan sus hipótesis y comparamos la
+distancia real al equilibrio con la cota \eqref{eq:iss}. Usamos los valores
+fijados para todo el proyecto: $\thetaz$ de tipo Zipf con exponente $s=1{,}1$
+($\theta_{0,i}\propto i^{-s}$), $T=0{,}8$, $\eta=10^{-3}$ y $\kappa=0{,}99$.
+
+\subsection{Qué se verifica}
+
+La dinámica es la EDO \eqref{eq:edo}, con $\norm{\varepsilon(t)}_\infty\le\eta$ y
+$\sum_i\varepsilon_i=0$, y su equilibrio sin perturbación $\thetae$ cumple
+\eqref{eq:equilibrio}. El \cref{thm:iss} garantiza que, si se cumple la
+condición \eqref{eq:umbral}, para $t\ge t_\kappa$ la distancia de Fisher-Rao
+\eqref{eq:dFR} a $\thetae$ queda por debajo de la cota \eqref{eq:iss}, con radio
+final $\epsFR$ dado por \eqref{eq:epsFR}. Los umbrales $\mustarFR(n)$ y
+$\mustarEuc(n)$ son los de la \cref{sec:escalado} y se calculan con
+\texttt{mu\_star.py}. Para la distancia usamos en el código la expresión
+equivalente
+\begin{equation}\label{eq:dfr-cuerda}
+  \dFR(\theta,\vartheta)=2\arcsin\Big(\tfrac12\norm{\sqrt\theta-\sqrt\vartheta}_2\Big),
+\end{equation}
+el arco en función de la cuerda, que es la misma cantidad que \eqref{eq:dFR}
+pero numéricamente exacta también para distancias muy pequeñas.
+
+\subsection{Integración y perturbaciones}
+
+Integramos \eqref{eq:edo} con el método LSODA de \texttt{scipy}
+(tolerancias relativa $10^{-9}$ y absoluta $10^{-13}$) y con un paso máximo de
+$0{,}05/(1+\mu)$, de modo que el integrador resuelve la escala de tiempo
+$1/(1+\mu)$ de la dinámica y los cambios de la perturbación. Consideramos tres
+perturbaciones, todas con $\sum_i\varepsilon_i=0$ (el flujo no sale del
+símplex) y $\norm{\varepsilon}_\infty\le\eta$:
+\begin{itemize}
+  \item \emph{nula}, $\varepsilon\equiv0$;
+  \item \emph{aleatoria}, constante a trozos, con una dirección aleatoria nueva
+        cada $0{,}2/(1+\mu)$ unidades de tiempo y $\norm{\varepsilon}_\infty=\eta$;
+  \item \emph{adversaria}, $\varepsilon=\eta\,(e_1-e_n)$: quita masa de forma
+        permanente al resultado más raro y se la da al más frecuente, es decir,
+        empuja a la vez hacia el colapso y hacia el borde del símplex, que es la
+        dirección que pone en peligro el suelo del \cref{lem:suelo}.
+\end{itemize}
+La condición inicial es un modelo casi colapsado,
+$\theta(0)=(0{,}991,\,0{,}001,\dots,0{,}001)$. El equilibrio $\thetae$ se obtiene
+integrando \eqref{eq:edo} sin perturbación hasta que el residuo de
+\eqref{eq:equilibrio} es menor que $10^{-8}$; para $\mu$ grande coincide con el
+punto fijo del script de umbrales, y para $\mu$ pequeño es más fiable, porque
+la iteración de punto fijo puede no converger.
+
+\subsection{La cota del Teorema~1 se cumple, con dos órdenes de magnitud de margen}
+
+Como $\mustarFR$ crece muy deprisa con $n$ (\cref{sec:nivel1}), la comprobación
+solo es viable para $n=10$, donde $\mustarFR=2{,}88\cdot10^{3}$. Tomamos
+$\mu=2\mustarFR\approx5{,}75\cdot10^{3}$. Con estos valores,
+$\lambda=2{,}34\cdot10^{3}\approx0{,}41\,(1+\mu)$, la cota empieza a valer en
+$(1+\mu)t_\kappa=\ln 100\approx4{,}6$ y su radio final es
+$\epsFR=3{,}13\cdot10^{-5}$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{F2_cota_teorema1.pdf}
+  \caption{\textbf{(a)} Distancia de Fisher-Rao al equilibrio para $n=10$ y
+  $\mu=2\mustarFR$, con las tres perturbaciones, frente a la cota
+  \eqref{eq:iss} (negro, definida para $t\ge t_\kappa$). La línea discontinua
+  es el radio final $\epsFR$. \textbf{(b)} Valores de $\mu$ muy inferiores a
+  $\mustarFR$, para los que el teorema no garantiza nada, con perturbación
+  adversaria: distancia a $\thetae$ (continua) y a $\thetaz$ (punteada).
+  El tiempo se reescala por $1+\mu$ para comparar valores de $\mu$ distintos.}
+  \label{fig:F2}
+\end{figure}
+
+La \cref{fig:F2}(a) muestra el resultado. La cota no se viola en ningún
+instante con ninguna de las tres perturbaciones. Al final de la integración,
+la distancia real es $2{,}3\cdot10^{-7}$ con la perturbación aleatoria y
+$5{,}3\cdot10^{-7}$ con la adversaria (y nula, a precisión de máquina, sin
+perturbación), es decir, entre $60$ y $140$ veces menor que $\epsFR$. También
+la velocidad de convergencia es más lenta en la cota que en la realidad: el
+término transitorio de \eqref{eq:iss} decae como $e^{-\lambda t/2}$, con
+$\lambda/2\approx0{,}2\,(1+\mu)$, mientras que la trayectoria real se contrae
+a un ritmo del orden de $1+\mu$.
+
+Las fuentes de holgura son visibles en la demostración: la constante de
+Lipschitz $\etaFR$ del softmax es de peor caso; el factor $\sqrt n$ procede de
+una desigualdad de Cauchy-Schwarz sobre las $n$ coordenadas; el paso de $\DKL$ a
+$\dFR$ introduce el factor $\pi/2$; y la desigualdad de Young cambia el término
+de ruido, que escala como $\sqrt{V}$, por uno lineal más una constante.
+
+\subsection{Fuera de las hipótesis: convergencia con sesgo}\label{sec:sesgo}
+
+La \cref{fig:F2}(b) repite el experimento con $\mu\in\{0{,}3;\,1;\,3;\,30\}$,
+entre dos y cuatro órdenes de magnitud por debajo de $\mustarFR$. En todos los
+casos la trayectoria converge a $\thetae$ (las curvas continuas se estabilizan
+entre $10^{-4}$ y $10^{-2}$, el efecto de la perturbación adversaria), pese a
+que el teorema no lo garantiza. Lo que cambia con $\mu$ es la distancia del
+propio equilibrio a la distribución humana:
+\[
+  \dFR(\thetae,\thetaz)=0{,}39,\;0{,}12,\;0{,}037,\;0{,}0035
+  \quad\text{para}\quad \mu=0{,}3,\;1,\;3,\;30 .
+\]
+Esta es la observación central de nuestra parte: \textbf{en la práctica el
+colapso no es la falta de convergencia, sino el sesgo del equilibrio}. Con poco
+dato humano el modelo converge establemente, pero a una distribución $\thetae$
+más concentrada que $\thetaz$. El radio $\epsFR$ del teorema mide solo el
+efecto del ruido alrededor de $\thetae$, no ese sesgo. El sesgo sí lo captura una cota mucho más sencilla, que se deduce
+directamente de la ecuación de equilibrio (\cref{sec:modelo}):
+$\norm{\thetae-\thetaz}_\infty\le1/(1+\mu)$. Para los cuatro valores anteriores
+da $0{,}77;\;0{,}50;\;0{,}25;\;0{,}032$, frente a los valores reales
+$0{,}38;\;0{,}11;\;0{,}032;\;0{,}0030$. (La demostración de la Proposición~1 de
+\cite{marchi2026} da la cota más débil $2/(1+\mu)$.)

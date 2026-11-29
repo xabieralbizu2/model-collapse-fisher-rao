@@ -1,0 +1,54 @@
+% =============================================================================
+% Sección 1 -- Introducción (Todos; borrador inicial de A, revisan B y C)
+% =============================================================================
+\section{Introducción}\label{sec:intro}
+
+Los modelos de lenguaje actuales se entrenan con corpus cada vez mayores, y
+las estimaciones indican que el texto humano de calidad disponible podría
+agotarse pronto~\cite{villalobos2022}. Una salida tentadora es reutilizar el
+propio texto generado por los modelos como dato de entrenamiento. Sin embargo,
+entrenar de forma recursiva con datos sintéticos produce el llamado
+\emph{colapso del modelo}~\cite{shumailov2024}: cada generación aprende una
+versión ligeramente distorsionada de la anterior, los errores se acumulan y la
+distribución aprendida se aleja de la real. Acaba concentrándose en unos pocos
+resultados o, al contrario, se vuelve ruido uniforme~\cite{marchi2024}.
+
+Una contramedida natural es mezclar en cada generación una proporción $\mu$ de
+dato humano fresco por cada dato sintético. La pregunta que estudia el
+proyecto es \emph{cuánto dato humano hace falta} para evitar el colapso y cómo
+depende esa cantidad del número $n$ de resultados posibles. Partimos del
+artículo~\cite{marchi2026}, que modela el bucle de entrenamiento como un proceso
+estocástico cuyo comportamiento límite describe una EDO en el símplex de
+probabilidades (siguiendo a~\cite{gharesifard2025}). El artículo analiza esa
+EDO con la geometría de Fisher-Rao en lugar de la euclídea, que en dimensión
+alta da garantías casi vacías, y obtiene un umbral para $\mu$ y una bola de
+Fisher-Rao a la que convergen todas las trayectorias.
+
+% TODO (grupo): párrafo que relacione este colapso por datos sintéticos con el
+% colapso en profundidad visto en los apuntes de la asignatura (qué tienen en
+% común como sistemas dinámicos y en qué se diferencian).
+
+\paragraph{Contribuciones.} El trabajo se organiza en tres bloques.
+\begin{itemize}
+\item \textbf{Teoría} (\cref{sec:geometria,sec:modelo,sec:resultados}). Presentamos
+  la geometría necesaria y el paso del bucle de entrenamiento a la EDO, y
+  reescribimos el resultado principal como una \emph{estimación de
+  estabilidad entrada-estado} (ISS), con la divergencia KL como función de
+  Lyapunov y el error de entrenamiento como entrada. Corregimos la proposición
+  de escalado con $n$: el artículo afirma $\Theta$ pero solo demuestra $O$, y
+  añadimos que, si $\mu$ crece más despacio que $n^{2\beta_0}$, el teorema no
+  da ninguna garantía. Calculamos numéricamente los umbrales con
+  \texttt{mu\_star.py} y recogemos una lista de comentarios críticos.
+\item \textbf{Simulación} (\cref{sec:verificacion,sec:nivel1}). Comprobamos que
+  la cota del teorema se cumple, con dos órdenes de magnitud de margen, y
+  simulamos el proceso que el artículo analiza pero no simula. En la práctica
+  basta con $\mu\approx1$--$3$, casi sin depender de $n$, mientras que los
+  umbrales teóricos piden entre $10^3$ y $10^8$ veces más.
+\item \textbf{Modelos de lenguaje y control} (\cref{sec:experimentos,sec:control}).
+  Probamos que el fenómeno aparece con lenguaje real y que un regularizador KL
+  hacia la distribución humana, aplicado con el gradiente natural, equivale
+  exactamente a aumentar la proporción de dato humano: $\mu_{\mathrm{eff}}=\mu+\lambda_{\mathrm{reg}}$.
+  % TODO (C): completar con los resultados de bigramas / LM.
+\end{itemize}
+La \cref{sec:discusion} reúne las conclusiones y el \cref{app:codigo} describe
+el código para reproducir los resultados.

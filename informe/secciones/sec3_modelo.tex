@@ -1,0 +1,141 @@
+% =============================================================================
+% Sección 3 -- El modelo (Miembro A)
+% Contenido: modelo generativo, temperatura, bucle de entrenamiento con datos
+% acumulados, paso del proceso estocástico a la EDO (5), colapso sin dato
+% humano.
+% =============================================================================
+\section{El modelo: del bucle de entrenamiento a una EDO}\label{sec:modelo}
+
+\subsection{Modelos generativos y temperatura}
+
+Siguiendo a~\cite{marchi2024,marchi2026}, un \emph{modelo generativo} es una
+aplicación $\phi:\R^p\to\simplex$ que lleva un vector de parámetros $w$ (los
+pesos de la red) a una distribución $\Theta=\phi(w)$ sobre $n$ resultados
+$Y_1,\dots,Y_n$. Cada resultado se representa en codificación one-hot,
+$Y_i=e_i$, y $\Theta_i$ es la probabilidad de producir el resultado $i$. En
+rigor, $\phi$ es la \emph{arquitectura}: lo que cambia de una ronda a otra son
+los pesos $w(k)$, y al ``modelo $k$'' lo identificamos con su distribución
+$\Theta(k)=\phi(w(k))$, que es un punto del símplex. Los resultados no tienen
+por qué ser tokens sueltos. Un LLM define una única distribución sobre textos
+completos (el producto de sus probabilidades condicionadas de siguiente
+token), y si los $Y_i$ son documentos de longitud acotada, $n$ es
+astronómico. Ese es el régimen de dimensión alta que estudiamos.
+
+Al generar no se muestrea de $\Theta$, sino de su versión con temperatura
+$T>0$:
+\begin{equation}\label{eq:tau}
+  \tau_i(\Theta)=\frac{\Theta_i^{1/T}}{\sum_{j=1}^n\Theta_j^{1/T}} .
+\end{equation}
+Si $\Theta=\mathrm{softmax}(z)$ para unos logits $z$, entonces
+$\Theta_i^{1/T}\propto e^{z_i/T}$ y por tanto
+$\tau(\Theta)=\mathrm{softmax}(z/T)$: aplicar \eqref{eq:tau} a las
+probabilidades es lo mismo que dividir los logits por $T$. Con $T<1$ la
+distribución se afila (se acerca al vértice del resultado más probable), con
+$T>1$ se aplana (se acerca a la uniforme) y con $T=1$ no cambia. Los puntos
+fijos de $\tau$ son las distribuciones uniformes sobre un subconjunto de
+resultados y nulas fuera de él; entre ellos están los vértices y la uniforme.
+
+\subsection{El bucle de entrenamiento}
+
+En la ronda $k$ el modelo se entrena con un conjunto de datos $D_k$, un
+multiconjunto de $\ell_k$ resultados. Tiene que ser un multiconjunto y no un
+conjunto, porque las repeticiones cuentan. Su distribución empírica es
+$\hat p(k)=\frac1{\ell_k}\sum_{Y\in D_k}Y$, el vector de frecuencias relativas.
+En cada ronda se añaden
+\begin{itemize}
+\item $\alpha_k$ muestras \emph{sintéticas}, generadas por el modelo actual a
+  partir de $\tau(\Theta(k))$, y
+\item $\beta_k=\mu\,\alpha_k$ muestras \emph{humanas}, generadas a partir de una
+  distribución fija $\thetah$,
+\end{itemize}
+de modo que $D_{k+1}=D_k\cup D_k^{\mathrm{sin}}\cup D_k^{\mathrm{hum}}$: los datos
+\emph{se acumulan}. El parámetro $\mu$ es la proporción de dato humano frente a
+sintético y es la cantidad que queremos acotar.
+
+\subsection{De la recurrencia estocástica a la EDO}\label{sec:aprox-estocastica}
+
+Supongamos primero que cada modelo aprende exactamente la distribución
+empírica de sus datos, $\Theta(k)=\hat p(k)$. Como los nuevos datos se suman a
+los antiguos,
+\[
+  \Theta(k+1)=\frac{\ell_k\Theta(k)+(\text{cuentas sintéticas})+(\text{cuentas humanas})}{\ell_{k+1}},
+\]
+y en media las cuentas sintéticas valen $\alpha_k\tau(\Theta(k))$ y las humanas
+$\beta_k\thetah$. Reordenando, con $\beta_k=\mu\alpha_k$,
+\begin{equation}\label{eq:recurrencia}
+  \Theta(k+1)=\Theta(k)+\gamma_k\Big[\tau(\Theta(k))-\Theta(k)+\mu\big(\thetah-\Theta(k)\big)+M_{k+1}\Big],
+  \qquad \gamma_k=\frac{\alpha_k}{\ell_{k+1}},
+\end{equation}
+donde $M_{k+1}$ es el ruido de muestreo, de media cero condicionada al pasado.
+Es un \emph{método de Euler con ruido} para la EDO
+$\dot\theta=\tau(\theta)-\theta+\mu(\thetah-\theta)$, con paso $\gamma_k$. Como
+los datos se acumulan, el conjunto crece y $\gamma_k\to0$. Con $\alpha_k=\alpha$
+constante, $\ell_k\approx(1+\mu)\alpha k$ y $\gamma_k\approx1/((1+\mu)k)$, de
+modo que $\sum_k\gamma_k=\infty$ y $\sum_k\gamma_k^2<\infty$.
+
+La teoría de \emph{aproximación estocástica} (método de la EDO de
+Robbins-Monro, Kushner-Yin y Benaïm) dice que, en estas condiciones, la
+interpolación de $\Theta(k)$ en los tiempos $t_k=\sum_{j<k}\gamma_j$ es casi
+seguramente una \emph{pseudotrayectoria asintótica} de la EDO. Es decir, en
+cualquier ventana $[t,t+T']$ con $t$ grande se mantiene arbitrariamente cerca
+de una solución exacta. Por tanto, el proceso acaba casi seguramente donde
+acaban las soluciones de la EDO. Es el resultado que~\cite{gharesifard2025}
+demuestra para este modelo y que~\cite{marchi2026} toma como punto de partida.
+Si el modelo no aprende exactamente la distribución empírica, la diferencia
+aparece como un término de error $\varepsilon$, y se llega a
+\begin{equation}\label{eq:edo}
+  \dot\theta(t)=\tau\big(\theta(t)\big)-\theta(t)+\mu\big(\thetah-\theta(t)\big)+\varepsilon(t).
+\end{equation}
+
+Conviene tener presentes tres matices:
+\begin{itemize}
+\item \textbf{El tiempo de la EDO no es el número de rondas.} Con los pasos
+  anteriores, $t_k\approx\ln(k)/(1+\mu)$ (cuenta nuestra). Una convergencia
+  $e^{-\lambda t}$ en la EDO corresponde a un ritmo polinómico, del orden de
+  $k^{-\lambda/(1+\mu)}$, en rondas.
+\item \textbf{La correspondencia es asintótica.} Describe a dónde va el proceso,
+  no lo que pasa en las primeras rondas.
+\item \textbf{Depende de acumular los datos.} Si en cada ronda se reemplazaran,
+  $\gamma_k$ no tendería a $0$ y el ruido no se promediaría. La ablación de
+  la \cref{fig:F5} lo confirma en la simulación.
+\end{itemize}
+
+\paragraph{Invariancia del símplex.}
+Como en~\cite{marchi2026}, suponemos que el flujo de \eqref{eq:edo} no sale
+del símplex. La parte de la suma, $\sum_i\dot\theta_i=0$ (es decir,
+$\dot\theta\in\Tsimplex$), equivale a $\sum_i\varepsilon_i=0$, porque los otros
+términos ya suman cero: $\sum_i(\tau_i-\theta_i)=1-1=0$ y
+$\sum_i\mu(\theta_{0,i}-\theta_i)=0$. No es una hipótesis fuerte: un modelo
+real siempre produce una distribución válida, así que su error solo
+redistribuye probabilidad, sin crearla ni destruirla. La no negatividad se
+demuestra en el Lema~\ref{lem:suelo}.
+
+\subsection{Equilibrio y colapso}
+
+Sin error, los puntos de reposo de \eqref{eq:edo} son las soluciones de
+\[
+  \thetae=\frac{\tau(\thetae)+\mu\thetah}{1+\mu},
+\]
+una media ponderada entre la distribución humana (con peso $\mu$) y la versión
+con temperatura del propio equilibrio (con peso $1$). Como
+$\thetae-\thetah=(\tau(\thetae)-\thetah)/(1+\mu)$, se tiene
+$\norm{\thetae-\thetah}_\infty\le1/(1+\mu)$: con mucho dato humano, el
+equilibrio es la distribución humana ligeramente distorsionada por la
+temperatura.
+
+Sin dato humano ($\mu=0$) la dinámica es $\dot\theta=\tau(\theta)-\theta$, y
+\cite{marchi2024} muestra que el modelo \emph{colapsa}: hacia un vértice si
+$T<1$ (repite siempre lo mismo) o hacia la uniforme si $T>1$ (ruido). Con
+poco dato humano el colapso puede persistir. Por ejemplo, con dos resultados,
+$\thetah=(0{,}7;\,0{,}3)$ y $T=0{,}5$:
+\begin{itemize}
+\item con $\mu=0{,}1$ hay \emph{tres} equilibrios, con primera coordenada
+  $\approx0{,}069$, $0{,}478$ (inestable) y $0{,}972$; dos de ellos están cerca de los
+  vértices, y a cuál se llega depende de dónde se empiece;
+\item con $\mu=1$ el equilibrio es único, $\thetae\approx(0{,}83;\,0{,}17)$, pero
+  bastante más afilado que $\thetah$;
+\item con $\mu=10$, $\thetae\approx(0{,}715;\,0{,}285)$, ya muy cerca de $\thetah$.
+\end{itemize}
+La pregunta de la sección~\ref{sec:resultados} es cuánto dato humano hace falta
+para que todas las soluciones vayan a parar cerca de un único $\thetae$, y
+cómo debe crecer esa cantidad con $n$.

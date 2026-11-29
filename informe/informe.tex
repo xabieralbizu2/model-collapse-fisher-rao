@@ -1,0 +1,105 @@
+% =============================================================================
+%  Proyecto final MDIA -- Informe conjunto (Miembros A, B y C)
+%  Cada miembro escribe sus secciones en informe/secciones/.
+%  Compilar desde informe/:  latexmk -pdf informe
+%  Las figuras se buscan en ../figures/.
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[provide=*,spanish]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[spanish,capitalise,noabbrev]{cleveref}
+
+\graphicspath{{../figures/}{figures/}}
+
+\input{macros}
+
+% Nombres en español
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}\renewcommand{\listtablename}{Índice de tablas}}
+
+\title{Colapso de modelos por datos sintéticos:\\
+  geometría de Fisher-Rao, simulación y control}
+\author{Miembro A \and Miembro B \and Miembro C\\[2pt]
+  \small Proyecto final MDIA}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+% 1 -- Todos (borrador de A)
+\input{secciones/sec1_introduccion}
+
+% 2-4 -- Teoría (A)
+\input{secciones/sec2_geometria}
+\input{secciones/sec3_modelo}
+\input{secciones/sec4_resultados}
+
+% 5 -- Verificación numérica (B)
+\input{secciones/sec5_verificacion}
+
+% 6 -- Experimentos de colapso
+\section{Experimentos de colapso}\label{sec:experimentos}
+\input{secciones/sec6_1_nivel1}          % B
+% \input{secciones/sec6_2_bigramas}      % C
+% \input{secciones/sec6_3_lm}            % C (recomendable)
+
+% 7 -- Control: ahorrar dato humano
+\section{Control: ahorrar dato humano}\label{sec:control}
+\input{secciones/sec7_1_mueff}           % A
+% \input{secciones/sec7_2_regularizador} % C
+% \input{secciones/sec7_3_controlador}   % B (opcional)
+
+% 8 -- Discusión y conclusiones (cada uno un párrafo; unifica B)
+\section{Discusión y conclusiones}\label{sec:discusion}
+\input{secciones/sec8_parrafo_A}
+\input{secciones/sec8_parrafo_B}
+% \input{secciones/sec8_parrafo_C}
+
+\appendix
+\input{secciones/apendice_codigo}
+
+% =============================================================================
+\begin{thebibliography}{9}
+\bibitem{marchi2026}
+M.~Marchi, J.~P.~Silvestre, B.~Gharesifard y P.~Tabuada.
+\newblock Preventing model collapse: a Fisher-Rao perspective on the dynamics of
+training with synthetic data.
+\newblock arXiv:2609.18878, 2026.
+
+\bibitem{gharesifard2025}
+B.~Gharesifard y P.~Tabuada.
+\newblock Preventing model collapse when training LLMs with synthetic data.
+\newblock En \emph{IEEE 64th Conference on Decision and Control (CDC)},
+pp.~1124--1129, 2025.
+
+\bibitem{marchi2024}
+M.~Marchi, S.~Soatto, P.~Chaudhari y P.~Tabuada.
+\newblock Heat death of generative models in closed-loop learning.
+\newblock En \emph{IEEE 63rd Conference on Decision and Control (CDC)},
+pp.~1524--1530, 2024.
+
+\bibitem{shumailov2024}
+I.~Shumailov, Z.~Shumaylov, Y.~Zhao, N.~Papernot, R.~Anderson y Y.~Gal.
+\newblock AI models collapse when trained on recursively generated data.
+\newblock \emph{Nature}, 631(8022):755--759, 2024.
+
+\bibitem{villalobos2022}
+P.~Villalobos, J.~Sevilla, L.~Heim, T.~Besiroglu, M.~Hobbhahn y A.~Ho.
+\newblock Will we run out of data? An analysis of the limits of scaling datasets
+in machine learning.
+\newblock arXiv:2211.04325, 2022.
+\end{thebibliography}
+
+\end{document}

@@ -113,7 +113,7 @@ def fig_F4(df: pd.DataFrame) -> pd.DataFrame:
     fig, ax = plt.subplots()
     n = tab.n.to_numpy()
     ax.plot(n, tab.mu_star_FR, "o-", color="C1", label=r"$\mu^*_{FR}(n)$ (Teorema 1)")
-    ax.plot(n, tab.mu_star_Euc, "s--", color="C3", label=r"$\mu^*_{Euc}(n)$ (cota euclídea [15])")
+    ax.plot(n, tab.mu_star_Euc, "s--", color="C3", label=r"$\mu^*_{Euc}(n)$ (cota euclídea)")
     ax.errorbar(n, tab.mu_emp, yerr=[tab.mu_emp - tab.mu_emp_lo, tab.mu_emp_hi - tab.mu_emp],
                 fmt="D-", color="C0", capsize=3,
                 label=rf"$\mu_{{emp}}(n)$: $d_{{FR}}(\Theta_K,\theta_0)\leq{EPS}$")

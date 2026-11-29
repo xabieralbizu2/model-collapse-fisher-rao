@@ -1,0 +1,153 @@
+% =============================================================================
+% Sección 2 -- Geometría mínima (Miembro A)
+% Contenido: símplex y espacio tangente, métrica de Fisher-Rao, truco de la
+% raíz cuadrada (esfera), Hellinger y KL, por qué la distancia euclídea engaña.
+% Figura F1.
+% =============================================================================
+\section{Geometría del símplex}\label{sec:geometria}
+
+\subsection{El símplex y su espacio tangente}
+
+Un modelo con $n$ resultados posibles queda descrito por un vector de
+probabilidades en
+\[
+  \simplex=\Big\{\theta\in\R^n:\ \theta_i\ge0,\ \sum_{i=1}^n\theta_i=1\Big\},
+\]
+que es la envolvente convexa de los vectores de la base canónica
+$e_1,\dots,e_n$. Cada vértice $e_i$ es la distribución que siempre produce el
+resultado $i$, y el centro $(1/n,\dots,1/n)$ es la distribución uniforme.
+Con esta convención, la de~\cite{marchi2026}, el superíndice $n$ es el número
+de resultados y $\simplex$ tiene dimensión $n-1$: para $n=2$ es un segmento,
+para $n=3$ un triángulo y para $n=4$ un tetraedro.
+
+El \emph{interior} $\simplexint=\{\theta\in\simplex:\theta_i>0\ \forall i\}$ es
+el interior de $\simplex$ como variedad con borde, no como subconjunto de
+$\R^n$, donde su interior es vacío. Es una variedad diferenciable de
+dimensión $n-1$ con una carta global, $(\theta_1,\dots,\theta_n)\mapsto(\theta_1,\dots,\theta_{n-1})$,
+y en cada punto su espacio tangente es el mismo subespacio
+\[
+  \Tsimplex=\Big\{u\in\R^n:\ \sum_iu_i=0\Big\}:
+\]
+las velocidades de las curvas que no salen del símplex son los vectores cuyas
+componentes suman cero. Todo el análisis se hace en $\simplexint$, porque las
+cantidades que usaremos dividen por $\theta_i$ o toman $\log\theta_i$.
+
+\subsection{La métrica de Fisher-Rao}
+
+La métrica de Fisher-Rao es el producto escalar, distinto en cada punto,
+\begin{equation}\label{eq:metrica-fr}
+  g_\theta(u,v)=\sum_{i=1}^n\frac{u_iv_i}{\theta_i},\qquad u,v\in\Tsimplex .
+\end{equation}
+Mide los cambios en términos \emph{relativos}:
+$g_\theta(u,u)=\sum_i\theta_i\,(u_i/\theta_i)^2$ es la media, ponderada por
+$\theta$, del cuadrado del cambio relativo de cada probabilidad. Mover $0{,}01$ de
+probabilidad de $0{,}50$ a $0{,}51$ apenas cuenta; moverlo de $0{,}01$ a $0{,}02$, que
+duplica la probabilidad del resultado, cuenta mucho. Desde el punto de vista
+estadístico, $g_\theta$ es la información de Fisher y mide lo fácil que es
+distinguir con muestras $\theta$ de $\theta+u$. Además es la versión
+infinitesimal de la divergencia KL:
+\begin{equation}\label{eq:kl-local}
+  \KL{\theta}{\theta+u}=\tfrac12\,g_\theta(u,u)+O(\norm{u}^3).
+\end{equation}
+Por el teorema de Chentsov, es la única métrica riemanniana (salvo un factor
+constante) invariante bajo las transformaciones estadísticamente naturales del
+símplex.
+
+\subsection{El truco de la raíz cuadrada: el símplex como trozo de esfera}
+
+La aplicación $\psi(\theta)=2\sqrt\theta$ (raíz componente a componente) lleva
+$\simplex$ al ortante positivo de la esfera de radio $2$, porque
+$\norm{2\sqrt\theta}_2^2=4\sum_i\theta_i=4$. Además es una isometría para
+\eqref{eq:metrica-fr}: su diferencial es $d\psi_\theta(u)=u/\sqrt\theta$, y
+\[
+  \norm{d\psi_\theta(u)}_2^2=\sum_i\frac{u_i^2}{\theta_i}=g_\theta(u,u).
+\]
+Por tanto, la distancia geodésica es la longitud del arco de círculo máximo
+entre $2\sqrt\theta$ y $2\sqrt\vartheta$, es decir,
+$2\arccos\sum_i\sqrt{\theta_i\vartheta_i}$. Como en~\cite{marchi2026},
+usamos la versión normalizada en la esfera unidad, que corresponde a la
+métrica $\frac14g_\theta$:
+\begin{equation}\label{eq:dFR}
+  \dFR(\theta,\vartheta)=\arccos\sum_{i=1}^n\sqrt{\theta_i\vartheta_i}\ \in\ \Big[0,\frac\pi2\Big].
+\end{equation}
+Es el ángulo entre los vectores $\sqrt\theta$ y $\sqrt\vartheta$. Vale como
+máximo $\pi/2$, que se alcanza exactamente cuando $\theta$ y $\vartheta$
+tienen soportes disjuntos, porque entonces $\sqrt\theta\perp\sqrt\vartheta$.
+Hay que tener en cuenta que el símplex y el ortante de la esfera son conjuntos
+distintos de $\R^n$ (uno es plano y el otro curvo, y solo comparten los
+vértices); lo que los identifica es la aplicación $\psi$.
+
+\subsection{Hellinger, Fisher-Rao y KL}
+
+La \emph{distancia de Hellinger}, definida por
+$\Hel^2(\theta,\vartheta)=\frac12\norm{\sqrt\theta-\sqrt\vartheta}_2^2=1-\sum_i\sqrt{\theta_i\vartheta_i}$,
+es la longitud de la cuerda entre los mismos puntos de la esfera, salvo un
+factor. Comparar cuerda y arco da:
+
+\begin{lema}[Lema~3 de~\cite{marchi2026}]\label{lem:hel-fr}
+Para $\theta,\vartheta\in\simplex$,
+$\sqrt2\,\Hel(\theta,\vartheta)\le\dFR(\theta,\vartheta)\le\frac{\pi}{\sqrt2}\Hel(\theta,\vartheta)$.
+\end{lema}
+
+\begin{proof}
+Sea $c=\sum_i\sqrt{\theta_i\vartheta_i}\in[0,1]$ y $d=\dFR=\arccos c$. Como
+$1-\cos d=2\sin^2(d/2)$, se tiene $\Hel=\sqrt2\sin(d/2)$. Para
+$y=d/2\in[0,\pi/4]$ se cumple $\frac2\pi y\le\sin y\le y$, y sustituyendo se
+obtienen las dos cotas.
+\end{proof}
+
+\begin{lema}[Lema~4 de~\cite{marchi2026}]\label{lem:fr-kl}
+Para $\theta,\vartheta\in\simplexint$,
+$\dFR(\theta,\vartheta)\le\frac{\pi}{2}\sqrt{\KL{\theta}{\vartheta}}$.
+\end{lema}
+
+\begin{proof}
+La KL domina al cuadrado de Hellinger:
+$\KL{\theta}{\vartheta}\ge2\Hel^2(\theta,\vartheta)$ (véase el Lema~2.4 de
+Tsybakov, \emph{Introduction to Nonparametric Estimation}). Combinándolo con
+la cota superior del Lema~\ref{lem:hel-fr},
+$\dFR\le\frac{\pi}{\sqrt2}\Hel\le\frac{\pi}{\sqrt2}\sqrt{\KL{\theta}{\vartheta}/2}=\frac\pi2\sqrt{\KL{\theta}{\vartheta}}$.
+\end{proof}
+
+Este lema es el que permite usar la KL como función de Lyapunov (sección~\ref{sec:resultados})
+y obtener al final una cota en distancia de Fisher-Rao.
+
+\subsection{Por qué la distancia euclídea engaña en dimensión alta}
+
+Sea $n$ par y consideremos
+\[
+  p=\big(\tfrac2n,\dots,\tfrac2n,0,\dots,0\big),\qquad
+  q=\big(0,\dots,0,\tfrac2n,\dots,\tfrac2n\big),
+\]
+dos distribuciones sin ningún resultado en común. Su distancia euclídea es
+$\norm{p-q}_2=\sqrt{n\,(2/n)^2}=2/\sqrt n\to0$, mientras que
+$\dFR(p,q)=\arccos0=\pi/2$ para todo $n$ (Figura~\ref{fig:F1}b). En
+dimensión alta, todas las distribuciones están cerca unas de otras en
+distancia euclídea, así que una bola euclídea de radio fijo acaba conteniendo
+casi todo el símplex. Por eso una garantía de convergencia a una bola euclídea
+dice poco cuando $n$ es grande. La Figura~\ref{fig:F1}a muestra lo mismo en
+$\Delta^3$: cerca del borde, la bola de Fisher-Rao se estrecha en la
+dirección del borde, mientras que la euclídea lo ignora e incluso se sale del
+símplex.
+
+En la otra dirección, la distancia de Fisher-Rao controla a la euclídea. Como
+$|\theta_i-\vartheta_i|=|\sqrt{\theta_i}-\sqrt{\vartheta_i}|\,|\sqrt{\theta_i}+\sqrt{\vartheta_i}|\le2|\sqrt{\theta_i}-\sqrt{\vartheta_i}|$,
+\begin{equation}\label{eq:euc-fr}
+  \norm{\theta-\vartheta}_2\le2\norm{\sqrt\theta-\sqrt\vartheta}_2=2\sqrt2\,\Hel(\theta,\vartheta)\le2\,\dFR(\theta,\vartheta).
+\end{equation}
+Así, una bola de Fisher-Rao de radio $r$ está dentro de una bola euclídea de
+radio $2r$: una garantía en Fisher-Rao implica una euclídea, pero no al revés.
+Pedir cercanía en Fisher-Rao es pedir más, y tiene sentido estadístico.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{F1_geometria.pdf}
+  \caption{(a) Bolas de radio $0{,}12$ en $\Delta^3$ alrededor del centro y de
+  un punto cerca del borde. Las de Fisher-Rao (rojo) se obtienen como casquetes
+  de la esfera vía $\sqrt\theta$; las euclídeas (morado, discontinua) son círculos. Cerca del
+  borde, la bola de Fisher-Rao se estrecha hacia el borde, porque mover
+  probabilidad de un resultado raro es un cambio grande. (b) Distancias entre
+  dos distribuciones con soportes disjuntos: la euclídea tiende a $0$ y la de
+  Fisher-Rao vale siempre $\pi/2$.}
+  \label{fig:F1}
+\end{figure}

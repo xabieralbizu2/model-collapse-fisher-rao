@@ -1,0 +1,152 @@
+% =============================================================================
+% Sección 6.1 -- Nivel 1: distribución categórica con datos acumulados (Miembro B)
+% =============================================================================
+\subsection{Nivel 1: distribución categórica con datos acumulados}\label{sec:nivel1}
+
+El paper no simula el proceso que analiza. En esta sección lo simulamos tal
+cual y medimos la proporción mínima de dato humano que evita el colapso en la
+práctica, $\muemp(n)$, para compararla con los umbrales teóricos.
+
+\paragraph{Simulador.} El modelo es una distribución categórica sobre $n$
+resultados y \emph{entrenar} es estimar por máxima verosimilitud, es decir,
+$\Thetak$ son las frecuencias relativas del conjunto de datos acumulado. El
+conjunto inicial $D_0$ tiene $\ell_0=\alpha$ muestras de $\thetaz$. En cada
+generación se añaden $\alpha$ muestras de $\tau(\Thetak)$ y
+$\beta=\mathrm{round}(\mu\alpha)$ muestras de $\thetaz$, y nunca se descarta
+nada. Tomamos $\alpha=\lceil 10/\delta\rceil$, de modo que el resultado más raro
+recibe del orden de diez muestras sintéticas por generación; esto da
+$\alpha=338$, $6\,781$ y $111\,193$ para $n=10$, $100$ y $1000$. Como solo
+importan los recuentos, cada generación se simula con dos muestras
+multinomiales, con coste $O(n)$ independiente de $\alpha$.
+
+\paragraph{Relación con la EDO.} Con datos acumulados,
+\begin{gather*}
+  \Theta(k+1)-\Thetak = h_k\big[\tau(\Thetak)-\Thetak+\mu(\thetaz-\Thetak)\big]
+  + \text{ruido de muestreo},\\
+  h_k=\frac{\alpha}{\ell_{k+1}}=\frac{1}{1+(k+1)(1+\mu)} ,
+\end{gather*}
+que es un paso de Euler de \eqref{eq:edo} con paso decreciente. La generación
+$k$ corresponde al tiempo $t_k=\sum_{j<k}h_j\approx\ln k/(1+\mu)$, y el ruido
+de muestreo tiene varianza proporcional a $h_k$, así que se va apagando: el
+proceso es una aproximación estocástica de la EDO. Dos consecuencias prácticas:
+la convergencia es lenta (logarítmica en el número de generaciones) y, para
+$\mu$ moderado, el estado final del simulador debe coincidir con el equilibrio
+$\thetae$ de la EDO.
+
+\paragraph{Diseño del experimento.} Barremos $n\in\{10,100,1000\}$ y $17$
+valores de $\mu$ equiespaciados en escala logarítmica entre $10^{-2}$ y
+$10^{2}$, con $10$ semillas y $K=2000$ generaciones (510 ejecuciones por modo;
+el barrido completo tarda unos dos minutos). En cada generación registrada se
+calculan las métricas de \texttt{metrics.py} respecto de $\thetaz$ y la
+distancia al equilibrio teórico $\thetae$.
+
+\paragraph{Criterio de no colapso.} Decimos que $\mu$ evita el colapso para
+una dimensión $n$ si la mediana entre semillas de $\dFR(\Theta(K),\thetaz)$ es
+como mucho $0{,}1$. El umbral $\muemp(n)$ es el menor $\mu$ que lo cumple,
+interpolando en escala log-log entre los puntos de la rejilla, con un
+intervalo de confianza del $95\,\%$ obtenido remuestreando las semillas
+($1000$ réplicas bootstrap). Como criterio de robustez usamos que todos los
+resultados conserven al menos la mitad de su masa,
+$\min_i\Theta_i(K)/\theta_{0,i}\ge 0{,}5$, que es la versión empírica del suelo
+del \cref{lem:suelo}. Usar $\thetaz$ (y no $\thetae$) como referencia es deliberado:
+colapsar significa alejarse de la distribución humana.
+
+\paragraph{Resultados.} La \cref{tab:umbrales} y la \cref{fig:F4} resumen el
+resultado principal del proyecto.
+
+\begin{table}[ht]
+  \centering
+  \caption{Umbrales de dato humano. $\muemp$: criterio
+  $\dFR(\Theta(K),\thetaz)\le0{,}1$ con IC del $95\,\%$; $\muemp^{\text{cola}}$:
+  criterio $\min_i\Theta_i/\theta_{0,i}\ge0{,}5$; $\muode$: el mismo criterio
+  aplicado al equilibrio de la EDO (datos infinitos). La última fila es la
+  pendiente de un ajuste log-log en $n$.}
+  \label{tab:umbrales}
+  \begin{tabular}{rccccccc}
+    \toprule
+    $n$ & $\delta$ & $\muemp$ & $\muemp^{\text{cola}}$ & $\muode$
+        & $\mustarEuc$ & $\mustarFR$ & $\mustarFR/\muemp$ \\
+    \midrule
+    10   & $2{,}96\cdot10^{-2}$ & $1{,}16\ [1{,}13;\,1{,}19]$ & $0{,}51$ & $1{,}19$
+         & $4{,}3\cdot10^{1}$ & $2{,}9\cdot10^{3}$ & $2{,}5\cdot10^{3}$ \\
+    100  & $1{,}47\cdot10^{-3}$ & $1{,}98\ [1{,}97;\,1{,}98]$ & $0{,}75$ & $1{,}99$
+         & $8{,}6\cdot10^{2}$ & $1{,}2\cdot10^{6}$ & $5{,}9\cdot10^{5}$ \\
+    1000 & $8{,}99\cdot10^{-5}$ & $2{,}65\ [2{,}65;\,2{,}65]$ & $0{,}89$ & $2{,}66$
+         & $1{,}4\cdot10^{4}$ & $3{,}1\cdot10^{8}$ & $1{,}2\cdot10^{8}$ \\
+    \midrule
+    pendiente & $-1{,}26$ & $0{,}18$ & $0{,}12$ & -- & $1{,}26$ & $2{,}52$ & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.75\textwidth]{F4_umbrales.pdf}
+  \caption{Umbral empírico de dato humano frente a los umbrales teóricos, en
+  función del número de resultados $n$. Las barras de error (IC del $95\,\%$
+  entre semillas) son más pequeñas que los marcadores. Las cruces son el
+  umbral del equilibrio de la EDO.}
+  \label{fig:F4}
+\end{figure}
+
+Se observan cuatro cosas.
+\begin{enumerate}
+  \item \textbf{Hace falta poco dato humano, y casi no depende de $n$.} Basta
+  con entre $1{,}2$ y $2{,}7$ muestras humanas por cada sintética, y el umbral
+  crece aproximadamente como $n^{0{,}18}$. El criterio de la cola da umbrales
+  aún menores ($0{,}5$--$0{,}9$) con el mismo comportamiento.
+  \item \textbf{Los umbrales teóricos son válidos pero muy conservadores.}
+  $\mustarEuc$ sobrestima el dato necesario entre $37$ y $5\,300$ veces, y
+  $\mustarFR$ entre $2{,}5\cdot10^{3}$ y $1{,}2\cdot10^{8}$ veces. Además
+  crecen con $n$ mucho más deprisa que el umbral real: $\mustarEuc\propto1/\delta$
+  y $\mustarFR\propto1/\delta^{2}$ (pendientes $1{,}26$ y $2{,}52$, frente a
+  $1/\delta\propto n^{1{,}26}$), mientras que $\muemp$ apenas se mueve.
+  \item \textbf{La cota de Fisher-Rao es más conservadora que la euclídea, no
+  más ajustada.} El paper argumenta que el análisis euclídeo es optimista y que
+  en realidad hace falta más dato. En nuestros experimentos ambas cotas quedan
+  muy por encima del valor real, de modo que esa conclusión describe las
+  cotas, no el proceso.
+  \item \textbf{El umbral es una propiedad del equilibrio.} $\muemp$ coincide
+  con $\muode$ hasta la segunda cifra. Cerca del umbral (por ejemplo
+  $\mu=1{,}8$) el simulador está a $\dFR\approx0{,}002$--$0{,}004$ de $\thetae$
+  pero a $0{,}06$--$0{,}15$ de $\thetaz$: lo que se mide es el sesgo del
+  equilibrio descrito en la \cref{sec:sesgo}, no ruido de muestreo.
+\end{enumerate}
+
+\paragraph{Ablación: acumular frente a reemplazar.} El paper supone que los
+datos se acumulan. Para ver por qué importa, repetimos el barrido sustituyendo
+en cada generación todo el conjunto de datos por las $\alpha+\beta$ muestras
+nuevas (\cref{fig:F5}). Aparecen dos diferencias.
+\begin{itemize}
+  \item \emph{Suelo de ruido.} Al reemplazar, el ruido de muestreo no se apaga.
+  Con $\mu=100$ el error se estanca en $\dFR\approx0{,}005$--$0{,}009$, entre
+  $2$ y $8{,}5$ veces más que acumulando ($0{,}001$--$0{,}003$), y sigue bajando
+  más despacio al aumentar $\mu$.
+  \item \emph{Pérdida de resultados.} Al reemplazar, un resultado que no sale en
+  ninguna muestra de una generación desaparece del modelo hasta que lo
+  reintroduce el dato humano. Con $\mu=0{,}01$ solo sobrevive en torno al
+  $30\,\%$ del vocabulario, y con $\mu\le0{,}18$ el resultado más raro se pierde
+  del todo para $n\ge100$. Acumulando no se perdió ningún resultado en ninguna
+  ejecución.
+\end{itemize}
+Cerca del umbral ($\mu\approx1$--$3$) ambos modos dan una distancia a $\thetaz$
+parecida, porque domina el sesgo del equilibrio, que es el mismo en los dos.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{F5_acumular_vs_reemplazar.pdf}
+  \caption{Acumular (continua) frente a reemplazar (discontinua) los datos en
+  cada generación. Izquierda: distancia final a $\thetaz$ (la línea punteada
+  es el criterio $0{,}1$). Derecha: fracción mínima de masa conservada por un
+  resultado, $\min_i\Theta_i(K)/\theta_{0,i}$. Medianas sobre 10 semillas.}
+  \label{fig:F5}
+\end{figure}
+
+\paragraph{Limitaciones.} (i) Para $\mu\lesssim0{,}3$ el modo acumular no ha
+llegado aún al equilibrio en $K=2000$ generaciones ($\dFR(\Theta(K),\thetae)\approx0{,}1$),
+por la convergencia logarítmica; como esos valores están muy lejos del
+criterio, el umbral no se ve afectado, pero la comparación de la
+\cref{fig:F5} en esa zona es solo cualitativa. (ii) Todos los resultados son
+para una sola temperatura ($T=0{,}8$) y un solo $\thetaz$ (Zipf con $s=1{,}1$).
+(iii) El criterio $0{,}1$ es una elección; la conclusión cualitativa (umbral de
+orden uno y casi independiente de $n$) se mantiene con el criterio de la cola.

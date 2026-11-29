@@ -1,0 +1,9 @@
+# PyTorch con CUDA se instala aparte (https://pytorch.org/get-started/locally/): la RTX 5070 (arquitectura Blackwell, sm_120)
+# necesita una versión compilada con CUDA 12.8 o superior.
+transformers>=4.45
+datasets>=2.20
+accelerate>=0.33
+numpy
+pandas
+matplotlib
+scipy

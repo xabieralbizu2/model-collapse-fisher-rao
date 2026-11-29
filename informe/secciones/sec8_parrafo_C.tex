@@ -1,0 +1,14 @@
+% Sección 8 -- párrafo del Miembro C (modelos de lenguaje y regularizador)
+\paragraph{Modelos de lenguaje y regularizador.}
+El colapso aparece también con lenguaje real. En un modelo de bigramas, la diversidad cae a menos
+de la mitad en 30 generaciones sin dato humano ($T=0{,}7$), y en TinyStories-33M la proporción de
+bigramas distintos pasa de $0{,}65$ a $0{,}36$ en cuatro, mientras que un control sin texto
+sintético se queda en $0{,}63$. En los bigramas, el umbral empírico es del mismo orden que en la
+simulación del nivel 1, depende sobre todo de la temperatura y coincide aproximadamente con el del
+equilibrio de la ecuación, muy por debajo de lo que exige el Teorema~\ref{thm:iss}. La ecuación predice el
+estado final cuando cada contexto recibe la proporción $\mu$; con texto encadenado y poco dato
+humano, los contextos raros quedan más protegidos de lo que predice. El regularizador hacia una
+referencia sustituye dato humano fresco mientras la referencia sea buena: con 2,3 veces menos
+dato se obtienen la misma diversidad y la misma distancia, pero más allá el modelo hereda el
+error de la referencia. El nivel 3 tiene solo cuatro generaciones y dos semillas, así que muestra
+la tendencia pero no estima un umbral.

@@ -1,0 +1,169 @@
+% =============================================================================
+% Sección 6.3 -- Nivel 3: un modelo de lenguaje preentrenado (Miembro C)
+% =============================================================================
+\subsection{Nivel 3: un modelo de lenguaje preentrenado}
+\label{sec:lm}
+
+En los niveles 1 y 2 entrenar es exactamente contar. Para comprobar si
+el fenómeno y el papel de $\mu$ se mantienen cuando el entrenamiento es aproximado,
+repetimos el bucle con un modelo de lenguaje neuronal real. La respuesta es que sí: sin
+datos humanos la diversidad del texto generado cae casi a la mitad en cuatro generaciones,
+y cae menos cuanto mayor es $\mu$.
+
+\subsubsection{Montaje experimental}
+
+\paragraph{Modelo y datos.} Partimos de TinyStories-33M (un transformer de tipo GPT-Neo)
+preentrenado con el corpus TinyStories de historias infantiles~\cite{eldan2023}. Ese modelo es la
+generación~0. Como fuente humana usamos $199\,955$ historias del conjunto de entrenamiento
+de TinyStories, y para evaluar, $500$ historias del conjunto de validación. Llamamos
+\emph{humano} a ese corpus porque hace el papel de $\theta_0$, aunque en rigor sus historias
+las escribieron otros modelos de lenguaje mucho mayores.
+
+\paragraph{Bucle.} Los datos de entrenamiento empiezan con $2000$ historias humanas. En cada
+generación:
+\begin{enumerate}
+  \item \textbf{Generar.} El modelo escribe $2000$ historias desde el símbolo de inicio, con
+        temperatura $T=0{,}7$, sin truncar la distribución y con un máximo de $512$ tokens (de
+        media, menos del $5\%$ de las historias llega al máximo sin terminar).
+  \item \textbf{Mezclar.} Esas historias y $2000\,\mu$ historias humanas nuevas se suman a los
+        datos anteriores. Con $\mu=4$, por ejemplo, se añaden $8000$ humanas.
+  \item \textbf{Reentrenar.} El modelo continúa su entrenamiento con todo lo acumulado. A
+        diferencia de los bigramas, no basta con contar: hay que ajustar los pesos de la red
+        poco a poco. Damos $400$ pasos de gradiente y en cada uno el modelo ve $16$ fragmentos
+        nuevos de $256$ tokens, en total unos $1{,}6$ millones de tokens por generación. Para
+        formarlos se toman al azar historias de todo lo acumulado, todas con la misma
+        probabilidad, se ponen una detrás de otra y se corta la tira en trozos de $256$. La
+        tasa de aprendizaje, que es el tamaño de cada corrección, sube hasta $2\cdot10^{-5}$ en
+        los primeros 40 pasos y después baja linealmente a cero; es igual en todas las
+        ejecuciones de la \cref{tab:lm}, incluido el control.
+\end{enumerate}
+Hacemos $4$ generaciones con $\mu\in\{0,1,4\}$ y repetimos todo con dos semillas.
+
+\paragraph{Control.} Reentrenar una red puede empeorarla aunque los datos sean buenos, por
+ejemplo porque memoriza las pocas historias que ve. Si el modelo empeora, hay que saber si la
+causa es el texto sintético o el propio reentrenamiento. Para separarlos repetimos el mismo
+bucle con un cambio: en lugar de las $2000$ historias sintéticas de cada generación usamos
+$2000$ historias humanas nuevas. Lo que empeore este control no puede deberse al texto
+sintético.
+
+\paragraph{Elección de la tasa de aprendizaje.} Primero usamos una tasa cinco veces mayor,
+$10^{-4}$, y constante (una semilla). Tras dos generaciones la perplejidad del control había
+subido de $2{,}69$ a $3{,}73$, más que con $\mu=1$ ($3{,}57$) y $\mu=4$ ($3{,}34$), que sí
+entrenan con texto sintético, y su diversidad había bajado de $0{,}65$ a $0{,}56$. El daño del
+reentrenamiento se confundía con el colapso. Con la tasa final, en esas mismas dos generaciones
+la perplejidad del control solo sube a $2{,}79$ y la diversidad queda en $0{,}63$. El orden
+entre los valores de $\mu$ es el mismo con las dos tasas.
+
+\paragraph{Métricas.} Como no conocemos la distribución humana exacta, medimos:
+\begin{itemize}
+  \item \textbf{diversidad del texto generado}: proporción de bigramas distintos sobre el
+        total, relativa a la de un número igual de historias humanas;
+  \item \textbf{entropía predictiva media} del modelo sobre historias humanas reservadas
+        (análoga a $\rho_k$ de la \cref{sec:bigramas});
+  \item \textbf{perplejidad} sobre esas mismas historias, que mide cuánto empeora el modelo
+        en texto humano;
+  \item \textbf{distancia de Fisher-Rao} entre la distribución de tokens del texto generado
+        y la del texto humano.
+\end{itemize}
+
+\subsubsection{Resultados}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{F9_lm.pdf}
+  \caption{TinyStories-33M reentrenado con su propio texto ($T=0{,}7$). Líneas: media de dos
+  semillas; banda: rango entre ambas. Gris: control sin texto sintético. Rojo: $\mu=1$ con
+  el regularizador hacia el modelo de la generación~0.}
+  \label{fig:F9}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Nivel 3, generación 4 (media de dos semillas). La diversidad es la proporción de
+  bigramas distintos relativa a la humana. La última columna cuenta las historias humanas
+  usadas en el bucle.}
+  \label{tab:lm}
+  \begin{tabular}{lccccr}
+    \toprule
+    Configuración & Diversidad & Entropía (nats) & Perplejidad & $\dFR$ & Historias \\
+    \midrule
+    Generación 0 (preentrenado) & $0{,}65$ & $0{,}912$ & $2{,}69$ & $0{,}25$ & --- \\
+    \midrule
+    $\mu=0$                     & $0{,}36$ & $0{,}709$ & $3{,}01$ & $0{,}39$ & $2\,000$ \\
+    $\mu=1$                     & $0{,}40$ & $0{,}785$ & $2{,}83$ & $0{,}41$ & $10\,000$ \\
+    $\mu=4$                     & $0{,}48$ & $0{,}837$ & $2{,}75$ & $0{,}37$ & $34\,000$ \\
+    $\mu=1$, regularizador $\lambda'=1$ & $0{,}55$ & $0{,}858$ & $2{,}72$ & $0{,}30$ & $10\,000$ \\
+    \midrule
+    Control: solo texto humano  & $0{,}63$ & $0{,}859$ & $2{,}82$ & $0{,}35$ & $10\,000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{El colapso aparece y lo causa el texto sintético.} Sin datos humanos, la diversidad
+baja de $0{,}65$ a $0{,}36$, la entropía de $0{,}912$ a $0{,}709$ y la perplejidad sube de
+$2{,}69$ a $3{,}01$ (\cref{fig:F9} y \cref{tab:lm}). En el control, en cambio, la
+diversidad se queda en $0{,}63$. En las muestras que hemos leído, el texto sigue siendo
+correcto y legible: lo que se pierde es variedad. El $0{,}65$ inicial es menor que~1, en
+buena parte, porque el modelo genera con $T=0{,}7$, que ya concentra la distribución.
+
+\paragraph{El orden en $\mu$ es el de los niveles anteriores.} Más dato humano da más
+diversidad ($0{,}36/0{,}40/0{,}48$ para $\mu=0/1/4$), más entropía y menos perplejidad. Las
+dos semillas del bucle difieren como mucho en $0{,}024$ en diversidad, $0{,}009$ en entropía y
+$0{,}011$ en perplejidad, menos que las diferencias entre valores de $\mu$ en la generación~4.
+El orden tampoco depende de la longitud de las historias: si la diversidad se mide sobre el
+mismo número de tokens en todos los casos, es $0{,}41/0{,}43/0{,}50$.
+
+\paragraph{Comparación con los bigramas.} Como en la \cref{sec:bigramas}, los datos
+iniciales equivalen a una generación de texto sintético, así que las cuatro primeras
+generaciones de los dos niveles son comparables en el tiempo~\eqref{eq:tK}. Tras ellas, la
+entropía del modelo de lenguaje es el $78\%$, el $86\%$ y el $92\%$ de la inicial con $\mu=0$,
+$1$ y $4$. En los bigramas con $n=300$ es el $65\%$, el $85\%$ y el $98\%$. Coincide el orden
+y, con $\mu=1$, también la magnitud. Hay dos diferencias:
+\begin{itemize}
+  \item \textbf{Con $\mu=0$ el modelo de lenguaje colapsa más despacio.} Una explicación
+        probable es que cada ajuste son solo 400 pasos desde los pesos anteriores: el modelo no
+        llega al óptimo del conjunto acumulado y conserva parte del preentrenamiento.
+  \item \textbf{Con $\mu=4$ la diversidad del texto baja más que la entropía.} La
+        entropía llega al $97\%$ de la del control, pero la diversidad solo al $75\%$. La
+        entropía se mide token a token sobre texto humano, mientras que en el texto generado
+        el efecto de la temperatura se acumula a lo largo de cada historia.
+\end{itemize}
+
+\paragraph{La perplejidad sola engaña.} El control acaba con casi la misma perplejidad que
+$\mu=1$ ($2{,}82$ y $2{,}83$), pero con mucha más diversidad. Además, $\mu=4$ tiene mejor
+perplejidad que el control, probablemente porque ve más del triple de historias humanas y se
+sobreajusta menos. La distancia de Fisher-Rao entre distribuciones de tokens tampoco ordena
+bien las configuraciones: sin ningún texto sintético ya sube a $0{,}35$, y dos mitades de la
+propia muestra humana distan $0{,}21$ por ruido de muestreo. Parte de la subida es cambio de
+estilo y no pérdida de variedad: en el control las historias pasan de 235 a 188 tokens de media.
+
+\paragraph{Regularizador.} Con $\mu=1$ y la penalización KL hacia el modelo
+congelado de la generación~0 (peso $\lambda'=1$ por token, en la notación de la \cref{sec:mueff}), la diversidad final es $0{,}55$ frente a
+$0{,}40$ sin regularizar, la entropía iguala la del control ($0{,}858$) y la perplejidad es
+la menor de todas ($2{,}72$). Supera a $\mu=4$ en todas las métricas con $10\,000$ historias
+humanas en lugar de $34\,000$, y la diversidad queda casi estable desde la segunda generación.
+Va en el sentido que predice la \cref{sec:regularizador}, aunque el efecto es mayor.
+La penalización actúa sobre todos los tokens del lote, no solo sobre los sintéticos: por cada
+token sintético añadido aporta $\lambda'(1+\mu)=2$ pseudo-conteos. Es la versión por rondas de la
+\cref{sec:mueff}, $\mueff=\mu+\lambda'(1+\mu)=3$, y sin embargo supera a $\mu=4$. Nuestra lectura es que,
+además de aportar pseudo-conteos, frena la deriva del propio ajuste, porque la referencia es
+también el punto de partida. La referencia es aquí muy favorable: el modelo preentrenado con
+todo el corpus, cuyo coste en datos humanos no está en la \cref{tab:lm}.
+
+\paragraph{Limitaciones.}
+\begin{itemize}
+  \item Solo hay cuatro generaciones, tres valores de $\mu$ y dos semillas. Con eso se ve la
+        tendencia, pero no se puede estimar un umbral $\muemp^{\mathrm{ent}}$ como en la
+        \cref{sec:bigramas}.
+  \item El entrenamiento no es máxima verosimilitud exacta: la tasa de aprendizaje y el número
+        de pasos influyen en la velocidad del colapso, como muestra el control.
+  \item Cuando hay muchos datos, cada reentrenamiento ve solo una parte: con $\mu=4$, en el
+        último, alrededor del $20\%$ de lo acumulado, aunque el muestreo al azar respeta de media
+        la mezcla de texto humano y sintético.
+  \item La cota del Teorema~\ref{thm:iss} no se puede evaluar aquí: no conocemos $\delta$ ni $\thetae$ en
+        un modelo de lenguaje (la distribución sobre textos completos de la \cref{sec:modelo} tiene un número
+        astronómico de categorías). Con un vocabulario de unos $50\,000$ tokens es de esperar un
+        umbral teórico aún mayor que en los bigramas.
+  \item TinyStories es un corpus sencillo y el modelo es pequeño. El modelo ya había visto las
+        historias humanas en el preentrenamiento, lo que puede suavizar el efecto de $\mu$.
+\end{itemize}

@@ -1,0 +1,331 @@
+% =============================================================================
+% Sección 6.2 -- Nivel 2: modelo de bigramas con texto real (Miembro C)
+% =============================================================================
+\subsection{Nivel 2: un modelo de bigramas entrenado con texto real}
+\label{sec:bigramas}
+
+El modelo del artículo y el nivel 1 tratan la salida del generador como una única
+distribución categórica. Un modelo de lenguaje, en cambio, da una distribución categórica \emph{para
+cada contexto}. El modelo de bigramas es el caso más sencillo en que esto ocurre:
+el contexto es solo el token anterior. Lo usamos como puente entre la teoría y los modelos
+de lenguaje reales, por dos motivos:
+\begin{itemize}
+  \item cada fila $P(\cdot\mid c)$ es exactamente un punto del símplex, así que la teoría se
+        aplica fila a fila. Es un uso distinto del de la \cref{sec:modelo}, donde $\Theta$ es una sola
+        distribución sobre textos completos, y recoge que la temperatura se aplica token a
+        token, uno de los comentarios críticos de la \cref{sec:resultados};
+  \item el texto que genera es texto encadenado, con la misma estructura (contexto
+        $\to$ siguiente token) que el muestreo de un modelo de lenguaje con temperatura
+        (\S4.3 de los apuntes de la asignatura).
+\end{itemize}
+
+\subsubsection{Montaje experimental}
+
+\paragraph{Corpus.} Usamos como texto humano once obras de prosa narrativa de Project
+Gutenberg: Austen, Carroll, Chesterton, Melville, Bryant, Burgess y Edgeworth, en la
+selección del corpus \texttt{gutenberg} de NLTK. En total son $1\,211\,314$ tokens (palabras
+en minúscula y signos de puntuación). El código acepta cualquier fichero de texto.
+
+\paragraph{Vocabulario y modelo humano.} Para cada $n\in\{100,300,1000\}$ el vocabulario
+son los $n-1$ tokens más frecuentes más un token $\langle\mathrm{unk}\rangle$ para el resto,
+que cubre el $41\%$, el $29\%$ y el $18\%$ del texto, respectivamente. El
+\emph{modelo humano} $P_0$ es el modelo de bigramas estimado con todo el corpus. Su
+distribución de contextos es $\pi_0(c)$, la frecuencia de cada token. $P_0$ desempeña el
+papel de $\theta_0$: cada fila $P_0(\cdot\mid c)$ es la distribución humana de lo que sigue
+al contexto~$c$.
+
+\paragraph{Entrenamiento.} Entrenar un modelo de bigramas por máxima verosimilitud consiste
+en contar cuántas veces aparece cada pareja $(c,w)$ y normalizar cada fila:
+\begin{equation}
+  P(w\mid c)=\frac{C(c,w)}{\sum_{w'}C(c,w')}.
+  \label{eq:mle-bigramas}
+\end{equation}
+No hay gradientes ni épocas. Es el mismo estimador que el del proceso categórico del
+artículo, aplicado a cada fila.
+
+\paragraph{Bucle recursivo.} La generación~0 se entrena con $\ell_0=50\,000$ tokens humanos.
+En cada generación $k=0,\dots,K-1$:
+\begin{enumerate}
+  \item \textbf{Generar.} El modelo $P_k$ escribe $\alpha=50\,000$ tokens sintéticos: 500 textos
+        de 100 tokens. Cada texto empieza en un contexto elegido según $\pi_0$, y cada token
+        se muestrea de $\tau\big(P_k(\cdot\mid c)\big)$, donde $\tau$ es el mapa de temperatura
+        $T$ del artículo.
+  \item \textbf{Mezclar.} Se añaden $\beta=\mu\,\alpha$ tokens humanos: trozos contiguos de
+        100 tokens elegidos al azar del corpus.
+  \item \textbf{Acumular y reentrenar.} Los conteos nuevos se suman a los anteriores, como
+        en el artículo ($\ell_{k+1}=\ell_k+\alpha+\beta$), y se recalcula
+        \eqref{eq:mle-bigramas}.
+\end{enumerate}
+
+La \cref{tab:param-bigramas} resume el barrido: 360 simulaciones de 30 generaciones,
+que tardan unos 8 minutos en dos núcleos de procesador.
+
+\begin{table}[ht]
+  \centering
+  \caption{Parámetros del barrido del nivel 2.}
+  \label{tab:param-bigramas}
+  \begin{tabular}{ll}
+    \toprule
+    Parámetro & Valores \\
+    \midrule
+    Tamaño del vocabulario $n$ & $100,\ 300,\ 1000$ \\
+    Proporción humana $\mu=\beta/\alpha$ & $0,\ 0{,}1,\ 0{,}25,\ 0{,}5,\ 1,\ 2,\ 4,\ 8$ \\
+    Temperatura de generación $T$ & $0{,}7,\ 0{,}85,\ 1$ \\
+    Tokens sintéticos por generación $\alpha$ & $50\,000$ (500 textos $\times$ 100 tokens) \\
+    Datos humanos iniciales $\ell_0$ & $50\,000$ tokens \\
+    Generaciones $K$ & $30$ \\
+    Semillas & $5$ por configuración \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Métricas.} Cada métrica se calcula fila a fila y se promedia con los pesos de los
+contextos humanos $\pi_0(c)$:
+\begin{align}
+  \rho_k &= \frac{\sum_c \pi_0(c)\,\entr\big(P_k(\cdot\mid c)\big)}
+                 {\sum_c \pi_0(c)\,\entr\big(P_0(\cdot\mid c)\big)}
+  &&\text{(diversidad conservada)}, \label{eq:rho}\\
+  D_k &= \sum_c \pi_0(c)\,\dFR\big(P_k(\cdot\mid c),\,P_0(\cdot\mid c)\big)
+  &&\text{(distancia de Fisher-Rao al modelo humano)}, \label{eq:Dk}
+\end{align}
+donde $\entr$ es la entropía y $\dFR(p,q)=\arccos\sum_i\sqrt{p_iq_i}$, con el convenio del
+artículo. Si $\rho_k=1$, el modelo es tan diverso como el texto humano; si $\rho_k\to0$, cada
+contexto acaba con una única continuación, que es el colapso.
+
+\subsubsection{Resultados: dinámica y estado final}
+
+La \cref{fig:F6} muestra la diversidad generación a generación para $n=300$ y
+$T=0{,}7$. Sin datos humanos ($\mu=0$), $\rho_k$ cae de $0{,}94$ a $0{,}43$ en 30 generaciones
+y sigue bajando. Con datos humanos, la diversidad se estabiliza en un nivel que crece con
+$\mu$: $0{,}63$ con $\mu=0{,}25$, $0{,}77$ con $\mu=1$ y $0{,}92$ con $\mu=4$. La dispersión
+entre semillas es muy pequeña: la desviación típica de $\rho_{30}$ no supera $0{,}005$ en
+ninguna configuración.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.78\linewidth]{F6_bigramas_dinamica.pdf}
+  \caption{Diversidad conservada $\rho_k$ por generación ($n=300$, $T=0{,}7$). La banda,
+  apenas visible, es el rango de las 5 semillas.}
+  \label{fig:F6}
+\end{figure}
+
+Que la diversidad se estabilice por debajo de~1 aunque haya datos humanos no es un fallo:
+es lo que predice la teoría. El equilibrio $\thetae$ de
+$\dot\theta=\tau(\theta)-\theta+\mu(\theta_0-\theta)$ no es $\theta_0$ cuando $T<1$, sino
+una distribución más afilada, que se acerca a $\theta_0$ a medida que $\mu$ crece: es el sesgo
+del equilibrio de la \cref{sec:sesgo}. Con
+$\mu=0$ ese equilibrio está en un vértice, y por eso la curva no se estabiliza.
+
+\paragraph{Comparación con la EDO.} En la \cref{sec:aprox-estocastica} se muestra
+que el bucle con conteos acumulados es un paso de Euler de la ecuación del artículo, con
+paso $h_k=\alpha/\ell_{k+1}$ (el $\gamma_k$ de~\eqref{eq:recurrencia}). Aquí entrenar es
+contar, así que no hay error de entrenamiento ($\varepsilon=0$), solo ruido de muestreo. Con
+$\ell_0=\alpha$, tras $K$ generaciones el tiempo transcurrido es
+\begin{equation}
+  t_K=\sum_{j=1}^{K}\frac{1}{1+j(1+\mu)},
+  \label{eq:tK}
+\end{equation}
+que vale $3{,}03$ para $\mu=0$ y $0{,}43$ para $\mu=8$. Comparamos dos valores de
+la diversidad final (\cref{fig:F7}): la \emph{medida} al ejecutar el bucle, en el que
+el modelo genera texto y se reentrena, y la \emph{predicha}, que se obtiene sin generar texto,
+resolviendo numéricamente la ecuación sin ruido
+$\dot\theta=\tau(\theta)-\theta+\mu(\theta_0-\theta)$ fila a fila hasta $t_K$ desde el mismo
+modelo inicial.
+\begin{itemize}
+  \item \textbf{Con $\mu\ge2$ coinciden} en las nueve combinaciones de $n$ y $T$: la diferencia
+        no pasa de $0{,}013$. Con $\mu=1$, no pasa de $0{,}037$.
+  \item \textbf{Con poco dato humano y $T=0{,}7$, la diversidad medida supera a la predicha}: la
+        diferencia está entre $0{,}10$ y $0{,}21$ para $\mu\le0{,}25$, y entre $0{,}05$ y
+        $0{,}11$ para $\mu=0{,}5$. Por ejemplo, con $n=300$ y $\mu=0$ se mide $0{,}43$ y se
+        predice $0{,}25$.
+  \item \textbf{Con $T=1$} el mapa $\tau$ es la identidad y la ecuación predice que nada
+        cambia. La simulación muestra una caída lenta (de $0{,}94$ a $0{,}93$ con $n=300$ y
+        de $0{,}89$ a $0{,}86$ con $n=1000$ para $\mu=0$). Es deriva por ruido de muestreo,
+        que la ecuación determinista no recoge.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{F7_bigramas_final.pdf}
+  \caption{Diversidad conservada tras 30 generaciones frente a $\mu$. Líneas continuas:
+  simulación (media de 5 semillas). Discontinuas: EDO sin ruido integrada
+  hasta $t_K$. Cuadrados: control con los contextos sintéticos repartidos según $\pi_0$.
+  Línea gris: criterio del 90\%.}
+  \label{fig:F7}
+\end{figure}
+
+\paragraph{De dónde sale la discrepancia.} La ecuación del artículo supone que cada
+distribución categórica recibe datos sintéticos y humanos en proporción fija~$\mu$. En el
+bucle de bigramas no es así:
+\begin{itemize}
+  \item los datos humanos llegan a cada contexto con frecuencia $\pi_0(c)$;
+  \item los sintéticos llegan con la frecuencia con que \emph{el propio modelo} visita ese
+        contexto al generar texto, $\pi_k(c)$.
+\end{itemize}
+La proporción efectiva en cada fila es, por tanto, $\mu_c\approx\mu\,\pi_0(c)/\pi_k(c)$.
+Un modelo que colapsa concentra su texto en los contextos frecuentes, así que los
+contextos poco visitados reciben relativamente más datos humanos ($\mu_c>\mu$) y quedan
+protegidos. Con $\mu=0$ no llegan datos humanos nuevos; lo que protege a esos contextos son
+los datos humanos iniciales, que el poco texto sintético que reciben tarda más en diluir.
+
+Lo comprobamos con un experimento de control ($n=300$, $T=0{,}7$, 3 semillas). Repetimos el
+bucle, pero repartimos los $\alpha$ tokens sintéticos entre contextos según $\pi_0$, en vez
+de generarlos como texto encadenado. Así cada fila recibe exactamente la proporción $\mu$.
+Con ese reparto, la simulación reproduce la EDO con una diferencia máxima
+de $0{,}013$ para todos los valores de $\mu$ (cuadrados de la \cref{fig:F7}).
+La discrepancia se debe, por tanto, al reparto de contextos del texto generado, no a un
+fallo de la aproximación continua.
+
+\subsubsection{Umbral empírico frente a la cota teórica}
+
+\paragraph{Umbral empírico.} Llamamos $\muemp^{\mathrm{ent}}$ al menor $\mu$ con el que el modelo conserva
+al menos el $90\%$ de la diversidad humana tras 30 generaciones ($\rho_{30}\ge0{,}9$). Lo
+calculamos por semilla interpolando en $\log\mu$; la \cref{tab:umbral} da la media.
+Con un criterio menos exigente ($\rho_{30}\ge0{,}8$), los umbrales bajan a
+$1{,}6/1{,}3/1{,}2$ para $T=0{,}7$ y a $0{,}67/0{,}60/0{,}62$ para $T=0{,}85$ ($n=100/300/1000$).
+
+\paragraph{Lo que pide el teorema.} El Teorema~\ref{thm:iss} garantiza la convergencia a una bola
+de Fisher-Rao alrededor de $\thetae$ si $\mu$ cumple la condición~\eqref{eq:umbral}, el máximo de
+dos términos. Para aplicarla a los bigramas, recordamos qué es cada símbolo:
+\begin{itemize}
+  \item $\mu$: datos humanos añadidos por cada dato sintético; $\mu^{*}$: el menor $\mu$ que
+        cumple la condición;
+  \item $T$: temperatura con la que el modelo genera texto;
+  \item $\theta_0$: distribución humana; en los bigramas, las probabilidades de la palabra que
+        sigue a un contexto dado;
+  \item $s$: número de categorías de $\theta_0$; en los bigramas, cuántas continuaciones
+        distintas tiene ese contexto en el texto humano. Hace el papel de la $n$ de la \cref{sec:resultados}
+        para una fila, y no es el exponente de Zipf de la \cref{sec:nivel1};
+  \item $\delta=\min_i\theta_{0,i}$: probabilidad humana de la continuación menos frecuente;
+  \item $\eta$: tamaño máximo del error de entrenamiento, $\|\varepsilon\|_\infty\le\eta$;
+  \item $\kappa\in(0,1)$: parámetro libre del Lema~\ref{lem:suelo}, que fija qué parte del suelo de
+        probabilidad se garantiza: pasado un tiempo, $\theta_i(t)\ge\kappa(\mu\delta-\eta)/(1+\mu)$
+        para todo $i$;
+  \item $\thetae$: equilibrio de la ecuación con $\varepsilon=0$; $\thetaemin$: su componente
+        más pequeña;
+  \item $\etaFR=1/(T\,\thetaemin)$: la temperatura inversa normalizada de la
+        \cref{sec:resultados}, mayor cuanto más rara es la categoría menos probable del equilibrio. A pesar
+        de su nombre, no mide un error como $\eta$.
+\end{itemize}
+La condición depende de $\thetae$, que a su vez depende de $\mu$, pero se puede acotar por abajo
+sin resolverla.
+
+\begin{quote}
+\textbf{Cota inferior del umbral.} Sea $\theta_0$ una distribución sobre $s$ categorías con
+mínimo $\delta>0$. Para cualquier $\eta\ge0$ y cualquier $\kappa\in(0,1)$, el valor de $\mu$
+que exige el Teorema~\ref{thm:iss} cumple
+\begin{equation}
+  \mu^{*} \;>\; \frac{s+1}{T\,\delta}\;\ge\;\frac{s(s+1)}{T}.
+  \label{eq:cota-inferior}
+\end{equation}
+\emph{Demostración.} El primer término del máximo es
+$\frac{1+T\etaFR\kappa}{T\delta\kappa}=\frac{1}{T\delta\kappa}+\frac{\etaFR}{\delta}$.
+Como $\kappa<1$, el primer sumando es mayor que $1/(T\delta)$. Como $\thetae$ tiene $s$
+componentes que suman~1, su mínimo cumple $\thetaemin\le1/s$, luego
+$\etaFR\ge s/T$ y el segundo sumando es al menos $s/(T\delta)$. La segunda
+desigualdad usa $\delta\le1/s$. \hfill$\square$
+\end{quote}
+
+\paragraph{Relación con la teoría.} En la Observación~\ref{obs:iss} se señala que la demostración del
+Teorema~\ref{thm:iss} solo usa el segundo término. Nuestra cota sigue valiendo si se descarta el primero: con
+$\eta\ge0$ y $\kappa<1$, el segundo término es mayor que $2\etaFR/\delta\ge2s/(T\delta)$,
+que no es menor que $(s+1)/(T\delta)$. La cota es deliberadamente baja, porque no resuelve
+$\thetae$. Con la aproximación de esa observación, $\mu^{*}\approx2/(T\kappa\delta^{2})$, la mediana
+por contexto con $T=0{,}7$ sube a $8\cdot10^{8}$, $2\cdot10^{9}$ y $5\cdot10^{8}$ para
+$n=100$, $300$ y $1000$: unos ocho órdenes de magnitud por encima del umbral observado, en línea
+con el cociente de hasta $1{,}2\cdot10^{8}$ de la \cref{sec:nivel1}.
+
+En cada fila del modelo de bigramas, $s_c$ es el número de continuaciones distintas que
+aparecen en el texto humano y $\delta_c$ la probabilidad humana de la menos frecuente. Si
+$\delta\sim n^{-\beta_0}$ y $s=n$, la cota~\eqref{eq:cota-inferior} crece como $n^{1+\beta_0}$. Es
+compatible con el escalado $n^{2\beta_0}$ de la Proposición~\ref{prop:escalado}, porque es una cota inferior y
+$\beta_0\ge1$.
+
+\begin{table}[ht]
+  \centering
+  \caption{Umbral empírico $\muemp^{\mathrm{ent}}$ (criterio $\rho_{30}\ge0{,}9$; media de 5 semillas,
+  desviación típica $\le0{,}01$) y cota inferior~\eqref{eq:cota-inferior} del umbral del
+  Teorema~\ref{thm:iss} (mediana sobre contextos ponderada por $\pi_0$).}
+  \label{tab:umbral}
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{3}{c}{$\muemp^{\mathrm{ent}}$ observado} & \multicolumn{3}{c}{Cota del Teorema~\ref{thm:iss}} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $T$ & $n=100$ & $n=300$ & $n=1000$ & $n=100$ & $n=300$ & $n=1000$ \\
+    \midrule
+    $0{,}7$  & $3{,}7$ & $3{,}4$ & $3{,}4$ & $2{,}5\cdot10^{6}$ & $7{,}5\cdot10^{6}$ & $7{,}2\cdot10^{6}$ \\
+    $0{,}85$ & $1{,}7$ & $1{,}6$ & $1{,}7$ & $2{,}0\cdot10^{6}$ & $6{,}2\cdot10^{6}$ & $5{,}9\cdot10^{6}$ \\
+    $1$      & $0$     & $0$     & $0{,}09$ & $1{,}7\cdot10^{6}$ & $5{,}3\cdot10^{6}$ & $5{,}0\cdot10^{6}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.72\linewidth]{F8_bigramas_umbral.pdf}
+  \caption{Umbral empírico frente a la cota inferior del umbral del Teorema~\ref{thm:iss}, en escala
+  logarítmica. La línea de puntos es la cota $s(s+1)/T$ con todas las filas completas
+  ($s=n$).}
+  \label{fig:F8}
+\end{figure}
+
+\paragraph{Lectura.} La \cref{tab:umbral} y la \cref{fig:F8} dejan tres
+conclusiones:
+\begin{enumerate}
+  \item \textbf{El umbral observado no depende de $n$} si se mide con la entropía. Con $T=0{,}7$ basta con
+        $\mu\approx3{,}5$, y con $T=0{,}85$ con $\mu\approx1{,}7$, para cualquier tamaño de
+        vocabulario. Lo que lo determina es la temperatura.
+  \item \textbf{La garantía teórica es al menos unos seis órdenes de magnitud más exigente.} No hay
+        contradicción, porque el Teorema~\ref{thm:iss} da una condición \emph{suficiente}. Pero en este régimen esa condición no informa del umbral real.
+  \item \textbf{La causa son las continuaciones raras.} La cota la fija $\delta_c$, la
+        probabilidad humana de la continuación menos frecuente de cada contexto, que en
+        texto real es del orden de $1/(\text{número de apariciones del contexto})$. El
+        teorema exige que incluso esas continuaciones conserven un suelo de probabilidad
+        (Lema~\ref{lem:suelo}), mientras que la entropía, como casi cualquier medida práctica de
+        diversidad, apenas las nota.
+\end{enumerate}
+
+\paragraph{Comparación con el nivel 1.} La \cref{sec:nivel1} obtiene $\muemp=1{,}2$, $2{,}0$ y $2{,}7$
+para $n=10$, $100$ y $1000$, es decir, un umbral que crece despacio con $n$. Los dos niveles no miden
+lo mismo: allí $T=0{,}8$ y el criterio es una distancia,
+$\dFR\le0{,}1$ respecto a $\theta_0$; aquí $T=0{,}7$ y $0{,}85$ y el criterio es conservar el $90\%$
+de la entropía. Para compararlos calculamos el equilibrio de la ecuación en los bigramas con
+$T=0{,}8$ y buscamos el menor $\mu$ con cada criterio (\cref{tab:criterios}). Con el de la
+distancia salen $1{,}7$, $1{,}9$ y $2{,}1$ para $n=100$, $300$ y $1000$: el mismo orden que en el
+nivel 1 y el mismo crecimiento lento. Con el de la entropía, unos $2{,}2$--$2{,}3$ sin
+dependencia apreciable de $n$. Las dos secciones son, por tanto, compatibles: que el umbral
+crezca algo o nada con $n$ depende del criterio. Además, los umbrales del equilibrio con el
+criterio de la entropía ($3{,}4/3{,}2/3{,}2$ con $T=0{,}7$ y $1{,}7/1{,}7/1{,}7$ con $T=0{,}85$)
+quedan cerca de los medidos tras 30 generaciones ($3{,}7/3{,}4/3{,}4$ y $1{,}7/1{,}6/1{,}7$), lo que
+confirma con texto real la conclusión de la \cref{sec:nivel1}: el umbral es una propiedad del
+equilibrio.
+
+\begin{table}[ht]
+  \centering
+  \caption{Menor $\mu$ que cumple cada criterio en el equilibrio de la ecuación (bigramas, sin
+  ruido). Distancia: media por contexto ponderada con $\pi_0$.}
+  \label{tab:criterios}
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{3}{c}{Entropía $\ge90\%$ de la humana} & \multicolumn{3}{c}{Distancia $\le0{,}1$} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    $T$ & $n=100$ & $n=300$ & $n=1000$ & $n=100$ & $n=300$ & $n=1000$ \\
+    \midrule
+    $0{,}7$  & $3{,}4$ & $3{,}2$ & $3{,}2$ & $2{,}6$ & $2{,}8$ & $3{,}1$ \\
+    $0{,}8$  & $2{,}3$ & $2{,}2$ & $2{,}2$ & $1{,}7$ & $1{,}9$ & $2{,}1$ \\
+    $0{,}85$ & $1{,}7$ & $1{,}7$ & $1{,}7$ & $1{,}3$ & $1{,}4$ & $1{,}5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Limitaciones.}
+\begin{itemize}
+  \item El corpus es Gutenberg y no TinyStories, y un modelo de bigramas no es un
+        transformer: el reparto de contextos del texto generado será más complejo en un
+        modelo de lenguaje real.
+  \item El criterio del $90\%$ es una elección nuestra. Con el del $80\%$ las
+        conclusiones no cambian.
+  \item Con 30 generaciones y datos acumulados, el tiempo~\eqref{eq:tK} es corto
+        ($t_K\approx3$ para $\mu=0$): el colapso con $\mu=0$ no ha terminado, solo ha
+        avanzado.
+\end{itemize}

@@ -3,7 +3,7 @@
 % =============================================================================
 \subsection{Nivel 1: distribución categórica con datos acumulados}\label{sec:nivel1}
 
-El paper no simula el proceso que analiza. En esta sección lo simulamos tal
+El artículo no simula el proceso que analiza. En esta sección lo simulamos tal
 cual y medimos la proporción mínima de dato humano que evita el colapso en la
 práctica, $\muemp(n)$, para compararla con los umbrales teóricos.
 
@@ -102,7 +102,7 @@ Se observan cuatro cosas.
   y $\mustarFR\propto1/\delta^{2}$ (pendientes $1{,}26$ y $2{,}52$, frente a
   $1/\delta\propto n^{1{,}26}$), mientras que $\muemp$ apenas se mueve.
   \item \textbf{La cota de Fisher-Rao es más conservadora que la euclídea, no
-  más ajustada.} El paper argumenta que el análisis euclídeo es optimista y que
+  más ajustada.} El artículo argumenta que el análisis euclídeo es optimista y que
   en realidad hace falta más dato. En nuestros experimentos ambas cotas quedan
   muy por encima del valor real, de modo que esa conclusión describe las
   cotas, no el proceso.
@@ -113,7 +113,7 @@ Se observan cuatro cosas.
   equilibrio descrito en la \cref{sec:sesgo}, no ruido de muestreo.
 \end{enumerate}
 
-\paragraph{Ablación: acumular frente a reemplazar.} El paper supone que los
+\paragraph{Ablación: acumular frente a reemplazar.} El artículo supone que los
 datos se acumulan. Para ver por qué importa, repetimos el barrido sustituyendo
 en cada generación todo el conjunto de datos por las $\alpha+\beta$ muestras
 nuevas (\cref{fig:F5}). Aparecen dos diferencias.
@@ -147,6 +147,7 @@ llegado aún al equilibrio en $K=2000$ generaciones ($\dFR(\Theta(K),\thetae)\ap
 por la convergencia logarítmica; como esos valores están muy lejos del
 criterio, el umbral no se ve afectado, pero la comparación de la
 \cref{fig:F5} en esa zona es solo cualitativa. (ii) Todos los resultados son
-para una sola temperatura ($T=0{,}8$) y un solo $\thetaz$ (Zipf con $s=1{,}1$).
+para una sola temperatura ($T=0{,}8$) y un solo $\thetaz$ (Zipf con $s=1{,}1$); la
+\cref{sec:bigramas} varía la temperatura con texto real.
 (iii) El criterio $0{,}1$ es una elección; la conclusión cualitativa (umbral de
 orden uno y casi independiente de $n$) se mantiene con el criterio de la cola.

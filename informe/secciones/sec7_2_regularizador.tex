@@ -1,0 +1,158 @@
+% =============================================================================
+% Sección 7.2 -- Regularizador hacia un modelo de referencia (Miembro C)
+% =============================================================================
+\subsection{Regularizador hacia un modelo de referencia humano}
+\label{sec:regularizador}
+
+La \cref{sec:mueff} muestra que un regularizador hacia la propia distribución humana equivale a
+subir $\mu$. Pero esa distribución no se conoce. Aquí proponemos un regularizador que tira del modelo hacia un
+\emph{modelo de referencia} $\Pref$, entrenado una sola vez con texto humano. Primero
+vemos qué hace cuando la referencia es imperfecta y después lo
+comprobamos en el modelo de bigramas.
+
+\subsubsection{Del regularizador a los pseudo-conteos}
+
+Sea una distribución categórica $\theta\in\simplex$ que se entrena con unos conteos
+$C_1,\dots,C_n$, con $N=\sum_iC_i$. Sin regularizar, se maximiza la log-verosimilitud
+$\sum_iC_i\log\theta_i$. Añadimos una penalización por alejarse de la referencia, con peso
+$\Lambda\ge0$:
+\begin{equation}
+  \max_{\theta\in\simplex}\;\sum_iC_i\log\theta_i\;-\;\Lambda\,\KL{\theta_{\mathrm{ref}}}{\theta}.
+  \label{eq:obj-reg}
+\end{equation}
+Como $\KL{\theta_{\mathrm{ref}}}{\theta}=\sum_i\theta_{\mathrm{ref},i}\log\theta_{\mathrm{ref},i}-\sum_i\theta_{\mathrm{ref},i}\log\theta_i$,
+y el primer término no depende de $\theta$, el objetivo es
+$\sum_i(C_i+\Lambda\theta_{\mathrm{ref},i})\log\theta_i$ más una constante. Es la
+log-verosimilitud de unos conteos modificados. Con un multiplicador de Lagrange $\nu$ para
+$\sum_i\theta_i=1$, la condición de óptimo es $(C_i+\Lambda\theta_{\mathrm{ref},i})/\theta_i=\nu$.
+Sumando en $i$ se obtiene $\nu=N+\Lambda$, y por tanto
+\begin{equation}
+  \theta_i=\frac{C_i+\Lambda\,\theta_{\mathrm{ref},i}}{N+\Lambda}.
+  \label{eq:pseudoconteos}
+\end{equation}
+\textbf{El regularizador equivale a añadir $\Lambda$ pseudo-conteos repartidos según la
+referencia.} En un modelo de lenguaje neuronal, el término~\eqref{eq:obj-reg} es una
+penalización KL token a token contra un modelo de referencia congelado.
+Es una idea parecida a la penalización frente a la política de referencia del aprendizaje
+por refuerzo aplicado a modelos de lenguaje, aunque allí se usa la divergencia en la
+dirección inversa, $\KL{\theta}{\theta_{\mathrm{ref}}}$.
+
+\paragraph{Efecto en la dinámica.} Elegimos el peso proporcional al dato sintético: en cada
+generación se añaden $\lreg\,\alpha$ pseudo-conteos, es decir, $\lreg$ pseudo-tokens de
+referencia por cada token sintético. Repitiendo la cuenta de la \cref{sec:aprox-estocastica} con
+estos conteos extra, el paso de Euler pasa a ser
+\begin{equation}
+  \Theta(k+1)=\Theta(k)+h_k\Big[\tau(\Theta(k))-\Theta(k)+\mu\big(\theta_0-\Theta(k)\big)
+  +\lreg\big(\theta_{\mathrm{ref}}-\Theta(k)\big)+M_{k+1}\Big],
+\end{equation}
+con $h_k=\alpha/\ell_{k+1}$, donde ahora $\ell_{k+1}$ incluye los pseudo-conteos. Los dos
+términos que tiran del modelo se pueden juntar en uno:
+\begin{equation}
+  \mu(\theta_0-\theta)+\lreg(\theta_{\mathrm{ref}}-\theta)
+  =(\mu+\lreg)\big(\bar\theta_0-\theta\big),
+  \qquad
+  \bar\theta_0=\frac{\mu\,\theta_0+\lreg\,\theta_{\mathrm{ref}}}{\mu+\lreg}.
+  \label{eq:mu-eff}
+\end{equation}
+Es decir, \textbf{el sistema regularizado es el mismo sistema del artículo con proporción
+humana efectiva $\mueff=\mu+\lreg$ y objetivo $\bar\theta_0$}. El Lema~\ref{lem:suelo} y el
+Teorema~\ref{thm:iss} solo usan la forma de la ecuación, así que se aplican con $\mu\to\mu+\lreg$ y
+$\theta_0\to\bar\theta_0$, tomando $\delta$ y $\thetae$ de $\bar\theta_0$. Hay dos casos:
+\begin{itemize}
+  \item Si la referencia es perfecta ($\theta_{\mathrm{ref}}=\theta_0$), entonces
+        $\bar\theta_0=\theta_0$ y el regularizador hace exactamente lo mismo que $\lreg$
+        unidades más de dato humano fresco.
+  \item Si no lo es, el modelo converge cerca de $\bar\theta_0$, que está a una fracción
+        $\lreg/(\mu+\lreg)$ del camino entre $\theta_0$ y la referencia. Cuanto más pese
+        el regularizador, más se hereda el error de la referencia.
+\end{itemize}
+
+\paragraph{Relación con la versión geométrica.} En la \cref{sec:mueff} se llega a $\mueff=\mu+\lreg$ por otro camino: el
+gradiente natural de Fisher-Rao de $\lreg\,\KL{\theta_0}{\theta}$ añade exactamente
+$\lreg(\theta_0-\theta)$ a la ecuación. Nuestro cálculo lo completa en dos sentidos. Primero, cubre
+una referencia que no es la distribución humana: basta cambiar $\theta_0$ por $\bar\theta_0$. Segundo, es la versión que se implementa con conteos. La
+\cref{sec:mueff} estudia además otra versión por rondas, en la que la penalización tiene un peso fijo
+$\lambda'$ frente a la entropía cruzada media de \emph{todos} los datos acumulados. Entonces, por
+cada dato sintético hay $1+\mu$ datos penalizados y $\mueff=\mu+\lambda'(1+\mu)$. En los bigramas
+fijamos $\lreg$ pseudo-conteos por dato sintético, luego $\mueff=\mu+\lreg$. En el modelo de
+lenguaje de la \cref{sec:lm} usamos $\lambda'$, porque la penalización va dentro de la
+función de pérdida.
+
+\subsubsection{Experimento}
+
+Usamos el modelo de bigramas de la \cref{sec:bigramas} con $n=300$, $T=0{,}7$, 30
+generaciones y 5 semillas. El regularizador se aplica fila a fila: cada contexto recibe
+$\lreg$ pseudo-conteos de $\Pref(\cdot\mid c)$ por cada token sintético generado en ese
+contexto. Fijamos $\mu=0{,}5$ de dato humano fresco y variamos
+$\lreg\in\{0{,}5;\ 1{,}5;\ 3{,}5;\ 7{,}5\}$, de modo que $\mueff\in\{1,2,4,8\}$ coincide con
+valores del barrido sin regularizar. Probamos tres referencias:
+\begin{itemize}
+  \item \textbf{oráculo}: $\Pref=P_0$ exacta, para comprobar la equivalencia~\eqref{eq:mu-eff};
+  \item \textbf{500\,000 tokens} humanos, a distancia media $D=0{,}108$ de $P_0$;
+  \item \textbf{20\,000 tokens} humanos, una referencia pobre a distancia $D=0{,}385$.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{F10_regularizador.pdf}
+  \caption{Regularizador frente a dato humano real ($n=300$, $T=0{,}7$, generación 30). En
+  las variantes regularizadas $\mu=0{,}5$ y $\lreg=\mueff-0{,}5$.}
+  \label{fig:F10}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Generación 30 ($n=300$, $T=0{,}7$, media de 5 semillas; desviación típica
+  $\le0{,}005$). Los tokens humanos incluyen los iniciales, los frescos y los usados para
+  entrenar la referencia.}
+  \label{tab:regularizador}
+  \begin{tabular}{lcccr}
+    \toprule
+    Configuración & $\mueff$ & $\rho_{30}$ & $D_{30}$ & Tokens humanos \\
+    \midrule
+    Solo dato humano, $\mu=0{,}5$                 & $0{,}5$ & $0{,}691$ & $0{,}300$ & $0{,}80$ M \\
+    Solo dato humano, $\mu=2$                     & $2$     & $0{,}850$ & $0{,}147$ & $3{,}05$ M \\
+    Solo dato humano, $\mu=8$                     & $8$     & $0{,}957$ & $0{,}048$ & $12{,}05$ M \\
+    \midrule
+    $\mu=0{,}5$, $\lreg=1{,}5$, oráculo         & $2$     & $0{,}869$ & $0{,}133$ & --- \\
+    $\mu=0{,}5$, $\lreg=1{,}5$, ref.\ 500k      & $2$     & $0{,}868$ & $0{,}146$ & $1{,}30$ M \\
+    $\mu=0{,}5$, $\lreg=1{,}5$, ref.\ 20k       & $2$     & $0{,}852$ & $0{,}217$ & $0{,}82$ M \\
+    $\mu=0$,     $\lreg=2$,     ref.\ 500k      & $2$     & $0{,}851$ & $0{,}175$ & $0{,}55$ M \\
+    \midrule
+    $\mu=0{,}5$, $\lreg=7{,}5$, oráculo         & $8$     & $0{,}961$ & $0{,}040$ & --- \\
+    $\mu=0{,}5$, $\lreg=7{,}5$, ref.\ 500k      & $8$     & $0{,}956$ & $0{,}095$ & $1{,}30$ M \\
+    $\mu=0{,}5$, $\lreg=7{,}5$, ref.\ 20k       & $8$     & $0{,}900$ & $0{,}284$ & $0{,}82$ M \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Resultados.} La \cref{fig:F10} y la
+\cref{tab:regularizador} confirman la predicción~\eqref{eq:mu-eff}:
+\begin{enumerate}
+  \item \textbf{Con la referencia exacta, el regularizador equivale a subir $\mu$.} Para cada
+        $\mueff$, la diversidad y la distancia coinciden con las del barrido sin regularizar
+        con $\mu=\mueff$, e incluso son algo mejores. Los pseudo-conteos son la esperanza
+        exacta de $P_0$ y no tienen el ruido de muestreo de los datos humanos frescos.
+  \item \textbf{Con una buena referencia se ahorra dato humano.} Con 500\,000 tokens de
+        referencia y $\mueff=2$, el modelo conserva la misma diversidad que con $\mu=2$ de
+        dato real ($0{,}868$ frente a $0{,}850$) usando $1{,}30$ millones de tokens humanos
+        en lugar de $3{,}05$. Sin ningún dato fresco ($\mu=0$, $\lreg=2$), basta con
+        $0{,}55$ millones, cinco veces menos. Con $\mueff=8$ se alcanza la misma diversidad
+        con $1{,}30$ millones en lugar de $12{,}05$, aunque con más distancia (punto 3).
+  \item \textbf{La referencia impone un suelo de distancia.} La diversidad mejora siempre al
+        subir $\lreg$, pero la distancia a $P_0$ deja de bajar: se queda en $0{,}095$ con
+        la referencia de 500\,000 tokens, frente a $0{,}048$ con dato real. Con la
+        referencia de 20\,000 tokens incluso empeora, de $0{,}22$ a $0{,}28$. Es el término
+        $\lreg/(\mu+\lreg)$ de~\eqref{eq:mu-eff}: el modelo se acerca a la referencia,
+        no al texto humano, y hereda sus errores.
+\end{enumerate}
+
+\paragraph{Conclusión.} El regularizador cambia dato humano fresco en cada generación por
+un coste único: entrenar una buena referencia. Mientras la referencia sea mejor que el
+error que se tolera, la garantía del Teorema~\ref{thm:iss} se obtiene, alrededor del equilibrio con objetivo
+$\bar\theta_0$, con $\mu+\lreg$ en lugar de $\mu$. La medida de diversidad sola no basta para elegir $\lreg$, porque mejora aunque el
+modelo se aleje del texto humano; hay que vigilar también la distancia a un conjunto
+humano reservado. En la \cref{sec:lm} lo probamos en un modelo de lenguaje neuronal
+(nivel 3), donde el regularizador es la penalización KL frente a un modelo
+de referencia congelado: con $\mu=1$ y $\lambda'=1$ la diversidad tras cuatro generaciones es
+$0{,}55$, frente a $0{,}40$ sin él.

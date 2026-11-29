@@ -10,3 +10,5 @@ informe/*.fls
 informe/*.fdb_latexmk
 informe/*.synctex.gz
 informe/build.log
+.venv/
+results/lm/**/log*.txt

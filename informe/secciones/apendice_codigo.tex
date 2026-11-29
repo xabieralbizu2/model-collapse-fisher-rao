@@ -1,5 +1,5 @@
 % =============================================================================
-% Apéndice -- Código y reproducibilidad (Miembros A y B)
+% Apéndice -- Código y reproducibilidad (Miembros A, B y C)
 % =============================================================================
 \section{Código y reproducibilidad}\label{app:codigo}
 
@@ -16,6 +16,9 @@ Todo el código está en el repositorio común del proyecto:
   \texttt{src/ode.py} & EDO \eqref{eq:edo}, equilibrio, perturbaciones y cota \eqref{eq:iss} (B) \\
   \texttt{src/sim\_level1.py} & simulador de nivel 1 y barrido (B) \\
   \texttt{src/figures\_B.py} & figuras F2, F4, F5 y \texttt{results/thresholds\_F4.csv} (B) \\
+  \texttt{src/bigramas/} & nivel 2: corpus, bucle de bigramas, EDO por filas, regularizador \\
+   & y figuras F6, F7, F8 y F10 (C) \\
+  \texttt{src/lm/} & nivel 3: bucle con TinyStories-33M y figura F9 (C) \\
   \texttt{style.mplstyle} & estilo común de las figuras \\
   \bottomrule
 \end{tabular}
@@ -28,12 +31,25 @@ python src/figures_A.py        # figuras F1 y F3
 python src/check_metrics.py    # comprobaciones (segundos)
 python src/sim_level1.py       # barrido -> results/level1.csv (~2 min)
 python src/figures_B.py        # figuras F2, F4, F5 y tabla de umbrales
+python src/bigramas/run_sweep.py           # nivel 2 (~8 min)
+python src/bigramas/check_row_sampling.py  # control (~2 min)
+python src/bigramas/analyze_theory.py      # umbrales, EDO y cota
+python src/bigramas/umbrales_equilibrio.py # criterios en el equilibrio
+python src/bigramas/run_regularizer.py     # regularizador (~3 min)
+python src/bigramas/figures_C.py           # figuras F6, F7, F8 y F10
+bash src/lm/run_all.sh                     # nivel 3 (tarjeta gráfica)
+python src/lm/resumen.py                   # tabla del nivel 3
+python src/lm/plot_lm.py                   # figura F9
 \end{verbatim}
 
-Los resultados se guardan en \texttt{results/} con un formato común: una fila
+Los resultados de A y B se guardan en \texttt{results/} con un formato común: una fila
 por ejecución y generación, con las columnas \texttt{level}, \texttt{mode},
 \texttt{n}, \texttt{mu}, \texttt{T}, \texttt{seed}, \texttt{gen} y las métricas
 \texttt{d\_fr}, \texttt{d\_euc}, \texttt{hellinger}, \texttt{kl},
 \texttt{entropy\_ratio}, \texttt{tail\_min\_ratio}, \texttt{support\_frac} y
 \texttt{d\_fr\_eq} (distancia al equilibrio cuando se conoce). Todas las
-métricas se miden respecto de la distribución humana $\thetaz$.
+métricas se miden respecto de la distribución humana $\thetaz$. Los de C están en
+\texttt{results/bigramas/} y \texttt{results/lm/} con columnas propias, porque sus métricas son
+medias por contexto o se calculan sobre texto; \texttt{src/bigramas/check\_metrics\_filas.py}
+comprueba que las distancias, la entropía y la temperatura coinciden con las de
+\texttt{src/metrics.py}.

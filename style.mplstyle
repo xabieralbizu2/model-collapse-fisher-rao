@@ -1,0 +1,26 @@
+# Estilo común de figuras del proyecto (fijado por B). Uso:
+#   import matplotlib.pyplot as plt; plt.style.use("style.mplstyle")
+# Guardar siempre en PDF vectorial: fig.savefig("figures/F4.pdf")
+figure.figsize: 5.0, 3.4
+figure.dpi: 150
+savefig.bbox: tight
+savefig.format: pdf
+font.family: serif
+font.serif: DejaVu Serif, Computer Modern Roman, Times New Roman
+mathtext.fontset: dejavuserif
+font.size: 10
+axes.titlesize: 10
+axes.labelsize: 10
+legend.fontsize: 8.5
+legend.frameon: False
+xtick.labelsize: 9
+ytick.labelsize: 9
+axes.grid: True
+grid.alpha: 0.25
+grid.linewidth: 0.5
+axes.spines.top: False
+axes.spines.right: False
+lines.linewidth: 1.4
+lines.markersize: 4
+axes.prop_cycle: cycler('color', ['1f4e79', 'c0504d', '2e8b57', '8064a2', 'd98c1f', '4d4d4d'])
+pdf.fonttype: 42

@@ -127,7 +127,7 @@ def fig_F4(df: pd.DataFrame) -> pd.DataFrame:
     ax.set_ylabel(r"proporción humano/sintético $\mu$")
     ax.set_xticks(NS); ax.set_xticklabels([str(v) for v in NS])
     ax.set_title(rf"Zipf $s={S}$, $T={T}$, $\eta=10^{{-3}}$, $\kappa={KAPPA}$")
-    ax.legend(loc="upper left")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
     fig.savefig(os.path.join(FIG, "F4_umbrales.pdf"))
     fig.savefig(os.path.join(FIG, "F4_umbrales.png"), dpi=150)
     plt.close(fig)

@@ -1,0 +1,103 @@
+% =============================================================================
+% Sección 7.2 -- Regularizador hacia un modelo de referencia (Miembro C)
+% =============================================================================
+\subsection{Regularizador hacia un modelo de referencia humano}
+\label{sec:regularizador}
+
+La \cref{sec:mueff} muestra que un regularizador hacia la propia distribución humana equivale a
+subir $\mu$. Pero esa distribución no se conoce. Aquí entrenamos una sola vez un \emph{modelo de
+referencia} $\Pref$ con texto humano, lo dejamos fijo y penalizamos al modelo cuando se aleja de él.
+
+\paragraph{Paso 1: el regularizador equivale a añadir datos.} Sea $C_i$ el número de veces que
+aparece la opción $i$ en los datos acumulados y $N=\sum_iC_i$. Sin penalización, entrenar es
+maximizar $\sum_iC_i\log\theta_i$, y el resultado son las frecuencias $C_i/N$. Con una penalización de
+peso total $\Lambda$ hacia la referencia $\theta_{\mathrm{ref}}$ se maximiza
+\begin{equation}
+  \sum_iC_i\log\theta_i-\Lambda\,\KL{\theta_{\mathrm{ref}}}{\theta}
+  =\sum_i\big(C_i+\Lambda\,\theta_{\mathrm{ref},i}\big)\log\theta_i+\text{constante},
+  \label{eq:obj-reg}
+\end{equation}
+que es el mismo problema con otros conteos. Por tanto,
+\begin{equation}
+  \theta_i=\frac{C_i+\Lambda\,\theta_{\mathrm{ref},i}}{N+\Lambda}:
+  \label{eq:pseudoconteos}
+\end{equation}
+es como si se hubieran visto $\Lambda$ datos más, repartidos según la referencia
+(\emph{pseudo-conteos}). Por ejemplo, si dos continuaciones aparecen 9 y 1 veces, el modelo sin
+penalizar les da $0{,}90$ y $0{,}10$. Con una referencia de $0{,}60$ y $0{,}40$ y $\Lambda=10$ les da
+$15/20=0{,}75$ y $5/20=0{,}25$: la continuación rara se recupera.
+
+\paragraph{Paso 2: qué cambia en la EDO.} Añadimos en cada generación $\lreg\,\alpha$ pseudo-conteos,
+es decir, $\lreg$ por cada dato sintético. Repitiendo la cuenta de la
+\cref{sec:aprox-estocastica}, el dato humano tira del modelo hacia $\theta_0$ con fuerza $\mu$ y los
+pseudo-conteos hacia $\theta_{\mathrm{ref}}$ con fuerza $\lreg$. Los dos tirones se suman en uno:
+\begin{equation}
+  \mu(\theta_0-\theta)+\lreg(\theta_{\mathrm{ref}}-\theta)
+  =(\mu+\lreg)\big(\bar\theta_0-\theta\big),
+  \qquad
+  \bar\theta_0=\frac{\mu\,\theta_0+\lreg\,\theta_{\mathrm{ref}}}{\mu+\lreg}.
+  \label{eq:mu-eff}
+\end{equation}
+La ecuación es la~\eqref{eq:edo} con $\mueff=\mu+\lreg$ en lugar de $\mu$ y $\bar\theta_0$ en lugar de
+$\theta_0$.
+
+\paragraph{Paso 3: consecuencias.} El Lema~\ref{lem:suelo} y el Teorema~\ref{thm:iss} solo usan la forma
+de la ecuación, así que se aplican con $\mueff$ y con los $\delta$ y $\thetae$ de $\bar\theta_0$. Si la
+referencia es perfecta, $\bar\theta_0=\theta_0$ y se recupera la Proposición~\ref{prop:mueff}. Si no lo
+es, $\bar\theta_0-\theta_0=\frac{\lreg}{\mu+\lreg}(\theta_{\mathrm{ref}}-\theta_0)$: el modelo hereda esa
+fracción del error de la referencia. Con $\mu=0{,}5$ y $\lreg=1{,}5$, por ejemplo, el $75\,\%$.
+
+\paragraph{Experimento con bigramas.} Usamos $n=300$, $T=0{,}7$, 30 generaciones y cinco semillas, con
+$\lreg$ pseudo-conteos de $\Pref(\cdot\mid c)$ por cada token sintético generado en el contexto $c$.
+Fijamos $\mu=0{,}5$ y tomamos $\lreg\in\{0{,}5;\,1{,}5;\,3{,}5;\,7{,}5\}$, es decir,
+$\mueff\in\{1,2,4,8\}$. Probamos tres referencias: $P_0$ exacta, una entrenada con $500\,000$ tokens
+(a distancia $D=0{,}108$ de $P_0$) y otra con $20\,000$ ($D=0{,}385$).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.9\linewidth]{F10_regularizador.pdf}
+  \caption{Regularizador frente a dato humano real en los bigramas ($n=300$, $T=0{,}7$,
+  generación 30; $\mu=0{,}5$ en las variantes regularizadas).}
+  \label{fig:F10}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Generación 30 ($n=300$, $T=0{,}7$; desviación típica $\le0{,}005$). Los tokens humanos
+  incluyen los iniciales, los nuevos y los de la referencia.}
+  \label{tab:regularizador}
+  \begin{tabular}{lcccr}
+    \toprule
+    Configuración & $\mueff$ & $\rho_{30}$ & $D_{30}$ & Tokens humanos \\
+    \midrule
+    Solo dato humano, $\mu=2$ & $2$ & $0{,}850$ & $0{,}147$ & $3{,}05$ M \\
+    $\mu=0{,}5$, $\lreg=1{,}5$, ref.\ 500k & $2$ & $0{,}868$ & $0{,}146$ & $1{,}30$ M \\
+    $\mu=0{,}5$, $\lreg=1{,}5$, ref.\ 20k & $2$ & $0{,}852$ & $0{,}217$ & $0{,}82$ M \\
+    \midrule
+    Solo dato humano, $\mu=8$ & $8$ & $0{,}957$ & $0{,}048$ & $12{,}05$ M \\
+    $\mu=0{,}5$, $\lreg=7{,}5$, ref.\ 500k & $8$ & $0{,}956$ & $0{,}095$ & $1{,}30$ M \\
+    $\mu=0{,}5$, $\lreg=7{,}5$, ref.\ 20k & $8$ & $0{,}900$ & $0{,}284$ & $0{,}82$ M \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La \cref{fig:F10} y la \cref{tab:regularizador} confirman la predicción.
+\begin{enumerate}
+  \item \textbf{Con la referencia exacta equivale a subir $\mu$}, e incluso es algo mejor, porque los
+        pseudo-conteos no añaden ruido de muestreo.
+  \item \textbf{Con una buena referencia se ahorra dato humano.} Con $\mueff=2$ se obtienen la misma
+        diversidad y la misma distancia con $2{,}3$ veces menos tokens. Con $\mueff=8$ se iguala la
+        diversidad con $9$ veces menos, pero la distancia se duplica.
+  \item \textbf{La referencia impone un suelo de distancia.} Con la de $20\,000$ tokens, al subir
+        $\lreg$ la distancia empeora de $0{,}22$ a $0{,}28$. La diversidad sola no sirve para elegir
+        $\lreg$, porque mejora aunque el modelo se aleje del texto humano.
+\end{enumerate}
+
+\paragraph{En el modelo de lenguaje.} En TinyStories-33M la penalización va dentro de la función de
+pérdida y actúa sobre todos los tokens, no solo sobre los sintéticos. Es la versión por rondas de la
+\cref{sec:mueff}: con peso $\lambda'=1$ y $\mu=1$, $\mueff=\mu+\lambda'(1+\mu)=3$. La referencia es el
+modelo de la generación 0. La diversidad final es $0{,}55$, frente a $0{,}40$ sin regularizar, y supera a
+$\mu=4$ en todas las métricas de la \cref{tab:lm} con $3{,}4$ veces menos historias humanas. El efecto
+es mayor que el que sugiere $\mueff=3$. Nuestra lectura es que también frena la deriva del
+reentrenamiento, porque la referencia es el punto de partida. Es además una referencia muy
+favorable: el coste en datos de su preentrenamiento no está contado.

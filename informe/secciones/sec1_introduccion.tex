@@ -1,5 +1,5 @@
 % =============================================================================
-% Sección 1 -- Introducción (Todos; borrador inicial de A, revisan B y C)
+% Sección 1 -- Introducción (Todos)
 % =============================================================================
 \section{Introducción}\label{sec:intro}
 
@@ -24,9 +24,17 @@ EDO con la geometría de Fisher-Rao en lugar de la euclídea, que en dimensión
 alta da garantías casi vacías, y obtiene un umbral para $\mu$ y una bola de
 Fisher-Rao a la que convergen todas las trayectorias.
 
-% TODO (grupo): párrafo que relacione este colapso por datos sintéticos con el
-% colapso en profundidad visto en los apuntes de la asignatura (qué tienen en
-% común como sistemas dinámicos y en qué se diferencian).
+\paragraph{Relación con el colapso en profundidad.}
+Los apuntes de la asignatura llaman \emph{model collapse} a otro fenómeno: las representaciones de
+los tokens se parecen cada vez más al atravesar las capas de un transformer, hasta llegar a un
+consenso. Los dos son sistemas dinámicos que pierden diversidad al aplicar muchas veces una misma
+operación, la atención en un caso y el reentrenamiento en el otro, y los dos se estudian con una
+aproximación en tiempo continuo, funciones de Lyapunov y estabilidad entrada-estado. Las
+diferencias son tres. El tiempo es la profundidad en los apuntes y las generaciones de
+entrenamiento aquí. El estado son los vectores de los tokens en los apuntes y una distribución de
+probabilidad aquí. Y la estabilidad juega papeles opuestos: allí se demuestra que el consenso, que
+es el colapso, es estable; aquí se demuestra que, con suficiente dato humano, lo es un equilibrio
+$\thetae$ cercano a la distribución humana.
 
 \paragraph{Contribuciones.} El trabajo se organiza en tres bloques.
 \begin{itemize}
@@ -45,10 +53,13 @@ Fisher-Rao a la que convergen todas las trayectorias.
   basta con $\mu\approx1$--$3$, casi sin depender de $n$, mientras que los
   umbrales teóricos piden entre $10^3$ y $10^8$ veces más.
 \item \textbf{Modelos de lenguaje y control} (\cref{sec:experimentos,sec:control}).
-  Probamos que el fenómeno aparece con lenguaje real y que un regularizador KL
-  hacia la distribución humana, aplicado con el gradiente natural, equivale
-  exactamente a aumentar la proporción de dato humano: $\mu_{\mathrm{eff}}=\mu+\lambda_{\mathrm{reg}}$.
-  % TODO (C): completar con los resultados de bigramas / LM.
+  Comprobamos que el fenómeno aparece con lenguaje real, en un modelo de bigramas y en
+  TinyStories-33M. En los bigramas, el umbral empírico es también de orden uno
+  ($\mu\approx1{,}7$--$3{,}5$ según la temperatura). Además, un regularizador KL hacia la
+  distribución humana equivale a aumentar la proporción de dato humano,
+  $\mu_{\mathrm{eff}}=\mu+\lambda_{\mathrm{reg}}$. Lo demostramos con el gradiente natural y lo
+  extendemos a una referencia imperfecta, que ahorra dato humano a cambio de heredar parte de su
+  error.
 \end{itemize}
-La \cref{sec:discusion} reúne las conclusiones y el \cref{app:codigo} describe
+La \cref{sec:discusion} reúne las conclusiones y el apéndice~\ref{app:codigo} describe
 el código para reproducir los resultados.

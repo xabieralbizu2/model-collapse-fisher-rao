@@ -1,0 +1,94 @@
+% =============================================================================
+% Sección 6.3 -- Nivel 3: un modelo de lenguaje preentrenado (Miembro C)
+% =============================================================================
+\subsection{Nivel 3: un modelo de lenguaje preentrenado}
+\label{sec:lm}
+
+En los niveles 1 y 2 entrenar es exactamente contar. Para ver si el fenómeno se mantiene cuando el
+entrenamiento es aproximado, repetimos el bucle con una red neuronal.
+
+\paragraph{Montaje.} TinyStories-33M es un transformer que escribe cuentos infantiles, ya entrenado
+con el corpus TinyStories~\cite{eldan2023}. Ese modelo, sin modificar, es la generación 0. Llamamos
+\emph{humanas} a las historias del corpus porque hacen el papel de $\theta_0$, aunque las
+escribieron modelos de lenguaje mayores. Los datos empiezan con $2000$ historias humanas y en cada
+generación:
+\begin{enumerate}
+  \item \textbf{Generar.} El modelo escribe $2000$ historias con $T=0{,}7$.
+  \item \textbf{Mezclar.} Esas historias y $2000\,\mu$ humanas nuevas se suman a los datos anteriores.
+  \item \textbf{Reentrenar.} El modelo sigue su entrenamiento con todo lo acumulado. Son $400$ pasos
+        de gradiente y en cada uno ve $16$ fragmentos nuevos de $256$ tokens, unos $1{,}6$ millones de
+        tokens por generación. Para formarlos se toman al azar historias de todo lo acumulado, con
+        la misma probabilidad, se ponen una detrás de otra y se corta la tira. La tasa de
+        aprendizaje, que es el tamaño de cada corrección, sube hasta $2\cdot10^{-5}$ en 40 pasos y
+        baja hasta cero; es igual en todas las ejecuciones de la \cref{tab:lm}.
+\end{enumerate}
+Hacemos cuatro generaciones con $\mu\in\{0,1,4\}$ y dos semillas. Medimos la \textbf{diversidad} del
+texto generado (proporción de bigramas distintos, relativa a la del texto humano), la
+\textbf{entropía predictiva} sobre historias humanas reservadas (análoga a $\rho_k$), la
+\textbf{perplejidad} sobre esas historias (cuánto le cuesta al modelo predecirlas; cuanto más baja,
+mejor) y la distancia $\dFR$ entre frecuencias de tokens del texto generado y del humano.
+
+\paragraph{Control.} Reentrenar una red puede empeorarla aunque los datos sean buenos, por ejemplo
+porque memoriza las pocas historias que ve. Para separar ese efecto del colapso repetimos el bucle
+cambiando las $2000$ historias sintéticas de cada generación por $2000$ humanas nuevas: lo que
+empeore este control no puede deberse al texto sintético. El control decidió también la tasa de
+aprendizaje. Con una tasa constante cinco veces mayor, en dos generaciones su perplejidad subía de
+$2{,}69$ a $3{,}73$, más que con $\mu=4$ ($3{,}34$), y el daño del reentrenamiento se confundía con el
+colapso. Con la tasa final solo sube a $2{,}79$. El orden entre los valores de $\mu$ es el mismo con
+las dos tasas.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{F9_lm.pdf}
+  \caption{TinyStories-33M reentrenado con su propio texto ($T=0{,}7$). Líneas: media de dos
+  semillas; bandas: rango. Gris: control sin texto sintético. Rojo: $\mu=1$ con regularizador hacia
+  el modelo de la generación 0 (\cref{sec:regularizador}).}
+  \label{fig:F9}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Nivel 3, generación 4 (media de dos semillas). La última columna cuenta las historias
+  humanas usadas en el bucle.}
+  \label{tab:lm}
+  \begin{tabular}{lccccr}
+    \toprule
+    Configuración & Diversidad & Entropía (nats) & Perplejidad & $\dFR$ & Historias \\
+    \midrule
+    Generación 0 & $0{,}65$ & $0{,}912$ & $2{,}69$ & $0{,}25$ & --- \\
+    \midrule
+    $\mu=0$                     & $0{,}36$ & $0{,}709$ & $3{,}01$ & $0{,}39$ & $2\,000$ \\
+    $\mu=1$                     & $0{,}40$ & $0{,}785$ & $2{,}83$ & $0{,}41$ & $10\,000$ \\
+    $\mu=4$                     & $0{,}48$ & $0{,}837$ & $2{,}75$ & $0{,}37$ & $34\,000$ \\
+    $\mu=1$, regularizador $\lambda'=1$ & $0{,}55$ & $0{,}858$ & $2{,}72$ & $0{,}30$ & $10\,000$ \\
+    \midrule
+    Control: solo texto humano  & $0{,}63$ & $0{,}859$ & $2{,}82$ & $0{,}35$ & $10\,000$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Resultados.} La \cref{fig:F9} y la \cref{tab:lm} muestran cuatro cosas.
+\begin{enumerate}
+  \item \textbf{El colapso aparece y lo causa el texto sintético.} Con $\mu=0$ la diversidad baja de
+        $0{,}65$ a $0{,}36$; en el control se queda en $0{,}63$. El texto sigue siendo legible: lo que se
+        pierde es variedad. (El $0{,}65$ inicial es menor que 1, en buena parte, por generar con
+        $T=0{,}7$.)
+  \item \textbf{El orden en $\mu$ es el de los niveles anteriores.} Las semillas difieren como mucho
+        en $0{,}024$ en diversidad, menos que los valores de $\mu$ entre sí. El orden se mantiene
+        si la diversidad se mide sobre el mismo número de tokens.
+  \item \textbf{La comparación con los bigramas es coherente.} Las cuatro primeras generaciones de
+        los dos niveles son comparables en el tiempo~\eqref{eq:tK}. Tras ellas la entropía es el
+        $78$, $86$ y $92\,\%$ de la inicial con $\mu=0$, $1$ y $4$; en los bigramas ($n=300$), el $65$,
+        $85$ y $98\,\%$. Con $\mu=0$ el colapso es más lento, probablemente porque $400$ pasos no
+        llegan al óptimo de los datos acumulados.
+  \item \textbf{La perplejidad sola engaña.} El control y $\mu=1$ acaban casi igual ($2{,}82$ y
+        $2{,}83$) con diversidades muy distintas. La $\dFR$ entre frecuencias de tokens tampoco ordena
+        bien: sube a $0{,}35$ en el control, en parte por un cambio de longitud de las historias.
+\end{enumerate}
+
+\paragraph{Limitaciones.} Con cuatro generaciones, tres valores de $\mu$ y dos semillas se ve la
+tendencia, pero no se estima un umbral. La velocidad del colapso depende de la tasa y del número de
+pasos. Con $\mu=4$ el último reentrenamiento ve alrededor del $20\,\%$ de lo acumulado, aunque el
+muestreo respeta de media la mezcla. El modelo ya había visto las historias humanas al
+preentrenarse. Y la cota del Teorema~\ref{thm:iss} no se puede evaluar, porque no conocemos $\delta$ ni
+$\thetae$.

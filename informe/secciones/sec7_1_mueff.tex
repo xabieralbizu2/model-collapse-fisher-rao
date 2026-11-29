@@ -7,7 +7,7 @@
 Supongamos que, además de mezclar dato humano, el entrenamiento penaliza que
 el modelo se aleje de una distribución de referencia. En esta sección la
 referencia es la propia distribución humana $\thetah$; el caso de una
-referencia aproximada queda fuera.
+referencia aproximada se estudia en la \cref{sec:regularizador}.
 
 \begin{definicion}\label{def:reg}
 El \emph{regularizador} es $R(\theta)\coloneqq\KL{\thetah}{\theta}
@@ -75,9 +75,7 @@ gradiente natural. Con el gradiente euclídeo, proyectado sobre $\Tsimplex$, el
 mismo regularizador da $+\lreg\big(\thetah/\theta-\overline{(\thetah/\theta)}\,\one\big)$
 (el gradiente euclídeo de $R$ es $-\thetah/\theta$, con la división componente a componente),
 donde la barra indica la media de las componentes. Ese término no es lineal y
-es muy fuerte cerca del borde, así que no es equivalente a ningún $\mu$. La
-comparación con una penalización de Hellinger al cuadrado con gradiente
-euclídeo es la del Miembro~C (sección~7.2).
+es muy fuerte cerca del borde, así que no es equivalente a ningún $\mu$.
 \end{observacion}
 
 \paragraph{Versión por rondas (para la implementación).}

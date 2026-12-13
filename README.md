@@ -2,7 +2,7 @@
 
 How much fresh human data must be mixed into recursive training to stop a generative model from collapsing? This project reproduces, stress-tests and extends the theory of [Marchi et al. (2026)](https://arxiv.org/abs/2609.18878), which answers that question with contraction bounds in the Fisher–Rao geometry of the probability simplex, and compares its predictions with experiments ranging from an exact simulation of the paper's process to a small language model.
 
-**Report:** [`report/report_MDIA.pdf`](report/report_MDIA.pdf) (5 pages, English) · Final project, *Mathematics of Data and Artificial Intelligence* (MDIA), December 2026.
+**Report:** [`report/report_MDIA.pdf`](report/report_MDIA.pdf) (5 pages, English) · Final project for the MDIA course, MSc in Advanced Artificial Intelligence, ICAI (Universidad Pontificia Comillas), December 2026.
 
 ![Main results](figures/FB_report_en.png)
 

@@ -1,0 +1,396 @@
+% =============================================================================
+%  MDIA final project -- Written report (3-5 pages)
+%  Model collapse under synthetic data: Fisher-Rao geometry, simulation
+%  and control
+%  Figure: FB_report_en.pdf (generated with src/fig_report_en.py) in figures/
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}{../figures/}}
+\setlist{nosep,leftmargin=*}
+
+\newcommand{\simplex}{\Delta^{n}}
+\newcommand{\thetaz}{\theta_{0}}
+\newcommand{\thetae}{\theta_{e}}
+\newcommand{\dFR}{d_{\mathrm{FR}}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\etaFR}{\eta_{\mathrm{FR}}}
+\newcommand{\epsFR}{\epsilon_{\mathrm{FR}}}
+\newcommand{\mustarFR}{\mu^{*}_{\mathrm{FR}}}
+\newcommand{\mustarEuc}{\mu^{*}_{\mathrm{Euc}}}
+\newcommand{\muemp}{\mu_{\mathrm{emp}}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Model collapse under synthetic data:\\[2pt]
+  Fisher-Rao geometry, simulation and control}\\[8pt]
+  Jacobo Banús Bertram \quad Xabier Albizu Arias \quad Matteo Ferrari Marín\\[2pt]
+  {\small MDIA final project \quad·\quad December 2026}
+\end{center}
+
+\begin{abstract}\noindent
+Training generative models recursively on their own outputs makes them
+collapse, and a standard remedy is to mix in a fraction $\mu$ of human data per
+synthetic sample. Following Marchi et al.~\cite{marchi2026}, we model the
+training loop as an ODE on the probability simplex and recast its main result, a
+contraction bound in the Fisher-Rao metric, as an input-to-state stability
+estimate. The Fisher-Rao bound demands more human data than the Euclidean one,
+and the gap grows with dimension. However, in simulations, in a bigram model
+trained on real text and in a small language model, the empirical threshold is
+of order one, three to eight orders of magnitude below the theoretical one. We
+identify why: the theorem certifies \emph{stability} (convergence to a unique
+equilibrium), whereas collapse in practice is a matter of \emph{fidelity}: the
+bias of that equilibrium with respect to the human distribution, which decays
+like $1/(1+\mu)$ and which the theorem does not measure. Finally, a KL
+regularizer applied with the natural gradient is exactly equivalent to more
+human data.
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+
+High-quality human text may soon run out~\cite{villalobos2022}, and reusing
+model-generated text is tempting. But recursive training on synthetic data
+causes \emph{model collapse}~\cite{shumailov2024}: each generation learns a
+slightly distorted copy of the previous one, rare outcomes disappear first, and
+the distribution ends up concentrated on a few outcomes or flattened into
+noise~\cite{marchi2024heat}. If each generation adds $\mu$ fresh human samples
+per synthetic one, the question is \emph{how much human data prevents collapse},
+and how this depends on the number $n$ of possible outcomes.
+
+Marchi et al.~\cite{marchi2026} build on the closed-loop stochastic model
+of~\cite{gharesifard2025}, replace the Euclidean metric by the Fisher-Rao metric
+to obtain dimension-stable bounds, and conclude that the required human-data
+ratio is larger than Euclidean analyses suggested. The project
+(i)~reproduces these contraction bounds (\cref{sec:theory}); (ii)~compares the
+predicted threshold with empirical collapse thresholds, from a simulated
+distribution to a language model (\cref{sec:experiments}), and explains the gap
+(\cref{sec:fidelity}); and (iii)~studies whether a Fisher-Rao regularizer can
+enforce the required invariance (\cref{sec:control}).
+
+% =============================================================================
+\section{Mathematical framework}\label{sec:framework}
+
+\paragraph{The simplex and the Fisher-Rao metric.} A model with $n$ outcomes is
+a point of $\simplex=\{\theta\in\mathbb{R}^n:\theta_i\ge0,\ \sum_i\theta_i=1\}$:
+vertices are collapse (always the same outcome) and the centre is the uniform
+distribution. The tangent space is $\{u:\sum_iu_i=0\}$ and the Fisher-Rao
+metric is $g_\theta(u,v)=\sum_iu_iv_i/\theta_i$, the Fisher information: it
+measures \emph{relative} changes in probability. The map
+$\theta\mapsto\sqrt\theta$ turns it, up to a factor, into the metric of the unit
+sphere, so geodesic distance is an angle:
+\begin{equation}\label{eq:dfr}
+  \dFR(\theta,\vartheta)=\arccos\textstyle\sum_i\sqrt{\theta_i\vartheta_i}\ \in[0,\pi/2].
+\end{equation}
+The Euclidean distance is misleading in high dimension: two uniform
+distributions on disjoint halves of the outcomes are at
+$\norm{p-q}_2=2/\sqrt n\to0$, whereas $\dFR(p,q)=\pi/2$ for every $n$. Moreover
+$\dFR\le\frac\pi2\sqrt{\KL}$, so one may reason with the KL divergence and
+conclude in Fisher-Rao distance.
+
+\paragraph{The training loop as an ODE.} Sampling uses temperature $T$,
+$\tau_i(\Theta)=\Theta_i^{1/T}/\sum_j\Theta_j^{1/T}$, which sharpens the
+distribution if $T<1$. At generation $k$, $\alpha$ samples of $\tau(\Theta(k))$
+and $\mu\alpha$ samples of the human distribution $\thetaz$ are added to the
+data, nothing is discarded, and $\Theta(k+1)$ is fitted to the accumulated data.
+This is a noisy Euler scheme with step $\gamma_k\approx1/((1+\mu)k)$, and by
+stochastic approximation the process ends where the solutions of
+\begin{equation}\label{eq:ode}
+  \dot\theta=\tau(\theta)-\theta+\mu(\thetaz-\theta)+\varepsilon(t),
+  \qquad\norm{\varepsilon}_\infty\le\eta,\ \ \textstyle\sum_i\varepsilon_i=0,
+\end{equation}
+end, where $\varepsilon$ is the training error.
+
+\paragraph{The equilibrium is a weighted average.} Without error, the
+equilibrium satisfies
+\begin{equation}\label{eq:eq}
+  \thetae=\frac{\tau(\thetae)+\mu\,\thetaz}{1+\mu},
+\end{equation}
+and exists by Brouwer's theorem. It averages the human distribution (weight
+$\mu$) and the temperature-sharpened version of itself (weight $1$), so
+$\norm{\thetae-\thetaz}_\infty\le1/(1+\mu)$. For any finite $\mu$ and $T\neq1$,
+$\thetae\neq\thetaz$: more concentrated than $\thetaz$ if $T<1$, flatter if
+$T>1$. Only for $T=1$, where $\tau$ is the identity, is $\thetae=\thetaz$
+exactly. Without human data ($\mu=0$) the model collapses to a vertex if $T<1$
+or to the uniform distribution if $T>1$~\cite{marchi2024heat}, and for small
+$\mu$ there can be several equilibria near the vertices.
+
+% =============================================================================
+\section{Fisher-Rao contraction bounds}\label{sec:theory}
+
+Let $\delta=\min_i\theta_{0,i}>0$ and $\etaFR=1/(T\min_i\theta_{e,i})$. If
+$\mu\delta>\eta$, human data pushes the rarest outcome harder than the worst
+error, and every solution satisfies
+$\theta_i(t)\ge\kappa(\mu\delta-\eta)/(1+\mu)$ from
+$t_\kappa=\ln\frac{1}{1-\kappa}/(1+\mu)$ on, for any $\kappa\in[0,1)$:
+trajectories leave the boundary, where the metric is undefined. With
+$V=\KL(\theta\|\thetae)$ as Lyapunov function,
+$\dot V=\langle\log\frac{\theta}{\thetae},\tau(\theta)-\tau(\thetae)\rangle
+-(1+\mu)\langle\log\frac{\theta}{\thetae},\theta-\thetae\rangle
++\langle\log\frac{\theta}{\thetae},\varepsilon\rangle$. The first term
+(self-training) is bounded because the softmax is $\etaFR$-Lipschitz in the
+Fisher-Rao geometry, the second (human data) contracts, and the third (error)
+grows only like $\sqrt V$. Young's inequality gives
+$\dot V\le-\lambda V+\sigma(\eta)$: an input-to-state stability (ISS) Lyapunov
+inequality with the error as input.
+
+\begin{theorem}[Theorem~1 of~\cite{marchi2026}, ISS form]\label{thm:main}
+If $\mu\ge\max\{\frac{1+T\etaFR\kappa}{T\delta\kappa},\,
+\frac{\eta+2\etaFR/\kappa}{\delta}\}$, there is $\lambda>0$ such that every
+solution of~\eqref{eq:ode} satisfies, for $t\ge t_\kappa$,
+\[
+  \dFR(\theta(t),\thetae)\le\tfrac{\pi}{2}\sqrt{e^{-\lambda(t-t_\kappa)}\,
+  \KL(\theta(t_\kappa)\|\thetae)}+\epsFR,\qquad
+  \epsFR=\frac{\pi\eta\sqrt{n\max_i\theta_{e,i}}}{\sqrt2\,\kappa(\mu\delta-\eta)(1-q)},
+\]
+with $q=2\etaFR\max_i\theta_{e,i}/(\kappa(\mu\delta-\eta))<1$. In particular
+$\thetae$ is the unique equilibrium and, if $\eta=0$, all solutions converge to
+it exponentially.
+\end{theorem}
+
+\paragraph{Scaling with dimension.} Let $\mustarFR(n)$ be the smallest $\mu$
+satisfying the theorem's condition (implicit, since $\thetae$ depends on $\mu$)
+and $\mustarEuc(n)$ the smallest $\mu$ for which the Euclidean bound
+of~\cite{gharesifard2025} holds. If $\delta_n=\Theta(n^{-\beta_0})$ and
+$\mu_n=\Theta(n^p)$, the Euclidean bound needs $p>\beta_0$ and gives radius
+$\Theta(n^{-p})$; the Fisher-Rao bound needs $p>2\beta_0$ and gives
+$\epsFR=O(n^{1/2+\beta_0-p})$. Hence $\mustarFR\approx2/(T\kappa\delta^2)$ grows
+like $n^{2\beta_0}$ and $\mustarEuc\approx1/(T\kappa\delta)$ like $n^{\beta_0}$.
+This is the sense in which Fisher-Rao geometry demands more human data.
+
+\paragraph{Critical remarks.} (1)~The threshold is only \emph{sufficient}.
+(2)~The paper states the scaling with $\Theta(\cdot)$ but its proof gives only
+$O(\cdot)$; $\Theta$ also requires $\max_i\theta_{0,i}\ge c>0$. (3)~The first
+term of the maximum is never active and is not used in the proof, and the
+assumptions that $\thetae$ exists and that $\mu\delta>\eta$ are redundant. (4)~With the
+metric as defined, geodesic distance is $2\arccos(\cdot)$; the constants
+correspond to~\eqref{eq:dfr}.
+
+\paragraph{Numerical verification.} We integrate~\eqref{eq:ode} (LSODA) with
+Zipf $\thetaz$ ($\theta_{0,i}\propto i^{-1.1}$), $T=0.8$, $\eta=10^{-3}$,
+$\kappa=0.99$, starting from an almost collapsed model, under zero, random and
+adversarial errors ($\varepsilon=\eta(e_1-e_n)$, which pushes towards collapse
+and the boundary). This is only feasible for $n=10$, where
+$\mustarFR=2.9\cdot10^{3}$; we take $\mu=2\mustarFR$. The bound is never
+violated (\cref{fig:main}a), but the final distance, $2$--$5\cdot10^{-7}$, is
+$60$--$140$ times below $\epsFR=3.1\cdot10^{-5}$, and the true trajectory
+contracts about five times faster than the bound. The slack comes from the
+worst-case steps of the proof: the Lipschitz constant, the $\sqrt n$ from
+Cauchy-Schwarz, the $\pi/2$ factor and Young's inequality.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{FB_report_en.pdf}
+  \caption{\textbf{(a)} Fisher-Rao distance to the equilibrium ($n=10$,
+  $\mu=2\mustarFR$) under three errors, against the bound of
+  \cref{thm:main} (black); dashed: final radius $\epsFR$.
+  \textbf{(b)} Far below $\mustarFR$, with adversarial error: distance to
+  $\thetae$ (solid) and to $\thetaz$ (dotted). The model converges, but to a
+  biased equilibrium. \textbf{(c)} No-collapse thresholds in the level-1
+  simulation: theoretical versus empirical ($95\%$ CI over 10 seeds).}
+  \label{fig:main}
+\end{figure}
+
+% =============================================================================
+\section{Empirical collapse thresholds}\label{sec:experiments}
+
+\paragraph{Level 1: the paper's process.} The paper never simulates the process
+it analyses. We simulate it with a categorical distribution, where training is
+counting frequencies: the data start human, and every generation adds $\alpha$
+synthetic and $\mu\alpha$ human samples ($\alpha=\lceil10/\delta\rceil$, so even
+the rarest outcome gets about ten samples). We use $n\in\{10,100,1000\}$, 17
+values of $\mu$ in $[10^{-2},10^{2}]$, 10 seeds and 2000 generations. We say the
+model collapses if the median of $\dFR(\Theta_K,\thetaz)$ exceeds $0.1$, and
+$\muemp(n)$ is the smallest $\mu$ that avoids it. The reference is the human
+distribution on purpose: measuring the distance to the model's own limit
+$\thetae$ would label a model collapsed onto a vertex as perfectly converged.
+\Cref{tab:thresholds} and \cref{fig:main}c show that $\mu\approx1$--$3$
+suffices, growing only like $n^{0.18}$, while $\mustarEuc$ and $\mustarFR$ grow
+like $n^{1.26}$ and $n^{2.52}$ ($1/\delta$ and $1/\delta^2$). The threshold
+matches that of the ODE equilibrium to two digits. Accumulating data is
+essential: if it is replaced every generation, noise is not averaged out and,
+with $\mu=0.01$, only about $30\%$ of the vocabulary survives.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Minimum human samples per synthetic sample at level~1 ($T=0.8$):
+  empirical threshold versus theoretical thresholds.}
+  \label{tab:thresholds}
+  \begin{tabular}{rcccc}
+    \toprule
+    $n$ & $\muemp$ (simulation) & $\mustarEuc$~\cite{gharesifard2025} & $\mustarFR$~\cite{marchi2026} & $\mustarFR/\muemp$ \\
+    \midrule
+    10   & $1.2$ & $43$               & $2.9\cdot10^{3}$ & $2.5\cdot10^{3}$ \\
+    100  & $2.0$ & $8.6\cdot10^{2}$   & $1.2\cdot10^{6}$ & $5.9\cdot10^{5}$ \\
+    1000 & $2.7$ & $1.4\cdot10^{4}$   & $3.1\cdot10^{8}$ & $1.2\cdot10^{8}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Level 2: bigrams on real text.} A bigram model has one distribution
+per context, so the theory applies row by row while the generated text is
+chained, as in a language model. We use eleven Project Gutenberg books (1.2M
+tokens), vocabularies $n\in\{100,300,1000\}$, 50\,000 synthetic tokens per
+generation, 30 generations and five seeds, and measure the retained diversity
+$\rho$ (mean entropy per context relative to human text). Without human data at
+$T=0.7$, $\rho$ drops from $0.94$ to $0.43$ ($n=300$). With $\rho\ge0.9$ as
+criterion, the threshold is $\mu\approx3.5$ at $T=0.7$, $1.7$ at $T=0.85$ and
+almost $0$ at $T=1$, as~\eqref{eq:eq} predicts, with little dependence on $n$.
+The theorem's condition requires at least $\mu^*>(s+1)/(T\delta)\ge s(s+1)/T$
+for a row with $s$ continuations, with medians of $2\cdot10^{6}$ to
+$7\cdot10^{6}$: six orders of magnitude more.
+
+\paragraph{Level 3: a language model.} We repeat the loop with
+TinyStories-33M~\cite{eldan2023}, retrained for four generations on 2000
+generated stories ($T=0.7$) plus $2000\mu$ corpus stories, with a control that
+replaces synthetic by human text. With $\mu=0$ the fraction of distinct bigrams
+in generated text drops from $0.65$ to $0.36$, while the control stays at
+$0.63$: collapse is caused by synthetic text. With $\mu=1$ and $\mu=4$ it ends
+at $0.40$ and $0.48$, the same order as before. Perplexity alone is misleading:
+the control and $\mu=1$ end almost equal ($2.82$ and $2.83$) with very different
+diversities. Four generations and two seeds show the trend but do not pin down a
+threshold.
+
+% =============================================================================
+\section{Stability is not fidelity}\label{sec:fidelity}
+
+The three levels agree: the theoretical threshold overshoots by orders of
+magnitude. The reason is that the theorem and the practical question measure
+different things.
+
+\paragraph{What the theorem certifies.} \Cref{thm:main} bounds
+$\dFR(\theta(t),\thetae)$, the distance to the model's \emph{own} equilibrium.
+It certifies \emph{stability}: a unique equilibrium, reached from any initial
+condition despite the training error. Its condition comes from making
+contraction beat the worst-case Lipschitz constant of the softmax, which is set
+by the rarest outcome, hence $1/\delta^2$. It says nothing about how close
+$\thetae$ is to $\thetaz$; it obtains closeness only indirectly, because its
+$\mu$ is so large that the bias is negligible: at $\mu=\mustarFR$,
+$\dFR(\thetae,\thetaz)=3.6\cdot10^{-5}$, $1.6\cdot10^{-7}$ and
+$8.3\cdot10^{-10}$ for $n=10,100,1000$, while $\epsFR\le10^{-4}$. The comparison
+in \cref{tab:thresholds} is therefore fair: the theorem guarantees
+$\dFR(\theta,\thetaz)\le0.1$ only from $\mustarFR$ on (the smallest $\mu$ that
+certifies radius $0.1$ coincides with $\mustarFR$), whereas $\muemp$ already
+achieves it.
+
+\paragraph{What decides collapse.} Collapse in practice is a matter of
+\emph{fidelity}: how far the equilibrium is from human data. Stability is
+cheap: in \cref{fig:main}b, with $\mu$ two to four orders of magnitude below
+$\mustarFR$, trajectories still converge to $\thetae$ (solid lines), but to a
+biased one (dotted lines): $\dFR(\thetae,\thetaz)=0.39$, $0.12$, $0.037$ and
+$0.0035$ for $\mu=0.3$, $1$, $3$ and $30$. Near the empirical threshold the
+level-1 simulation is at $\dFR\approx0.003$ from $\thetae$ but at $0.1$ from
+$\thetaz$. What we measure as collapse is this \emph{equilibrium bias}, not the
+noise around $\thetae$ that $\epsFR$ controls.
+
+\paragraph{Why theory scales with $n$ and practice barely does.} The theory is
+driven by the worst outcome ($\delta$); the bias is an average effect. By
+\eqref{eq:eq}, temperature moves mass from every rare outcome to the frequent
+ones; with more outcomes there are more donors, so the bias grows mildly with $n$
+(at $\mu=2$: $\dFR(\thetae,\thetaz)=0.057$, $0.100$, $0.135$; the most frequent
+outcome gains $13\%$, $33\%$, $53\%$), but it stays bounded by
+$\norm{\thetae-\thetaz}_\infty\le1/(1+\mu)$ for every $n$. A bound of this type appears in
+the proof of the paper's scaling result but is not developed; a
+dimension-robust bound on the bias \emph{in the Fisher-Rao metric} is, in our
+view, the missing theoretical result.
+
+% =============================================================================
+\section{Control: a Fisher-Rao regularizer}\label{sec:control}
+
+Adding a regularizer $R(\theta)=\KL(\thetaz\|\theta)$ with weight $\lambda$,
+applied with the \emph{natural gradient} (the gradient with respect to the
+Fisher-Rao metric), gives $\operatorname{grad}_{\mathrm{FR}}R(\theta)=\theta-\thetaz$, so
+the regularized dynamics is~\eqref{eq:ode} with
+$\mu_{\mathrm{eff}}=\mu+\lambda$. \Cref{thm:main} then holds with
+$\mu_{\mathrm{eff}}$: each unit of regularization weight saves one unit of human
+data. The geometry is essential: with the Euclidean gradient the same
+regularizer yields a nonlinear term, very strong near the boundary, that is
+equivalent to no $\mu$. The per-round version that is implemented
+(cross-entropy plus penalty with weight $\lambda'$) gives
+$\mu_{\mathrm{eff}}=\mu+\lambda'(1+\mu)$, which we verified numerically.
+
+In practice $\thetaz$ is unknown and a reference model $\theta_{\mathrm{ref}}$,
+trained once on human text, is used. The ODE then has
+$\mu_{\mathrm{eff}}=\mu+\lambda$ and target
+$(\mu\thetaz+\lambda\theta_{\mathrm{ref}})/(\mu+\lambda)$: the model inherits a
+fraction $\lambda/(\mu+\lambda)$ of the reference's error. In the bigrams
+($n=300$, $T=0.7$, $\mu=0.5$), a reference trained on 500\,000 tokens with
+$\mu_{\mathrm{eff}}=2$ matches the diversity and distance of a true $\mu=2$
+with 2.3 times fewer human tokens; with $\mu_{\mathrm{eff}}=8$ it matches the
+diversity with 9 times fewer, but the distance doubles: the reference sets an
+error floor. In TinyStories-33M, regularizing towards the initial model
+($\mu=1$, $\lambda'=1$) keeps diversity at $0.55$, better than $\mu=4$ on every
+metric with 3.4 times fewer human stories, although with a favourable reference
+whose pre-training cost is not counted. We did not study mixing controllers
+that adapt $\mu$ each generation.
+
+% =============================================================================
+\section{Conclusions}
+
+Fisher-Rao geometry is the right one for measuring collapse, since Euclidean
+distances between distributions vanish in high dimension, and with it the result
+of~\cite{marchi2026} is an ISS estimate: KL is a Lyapunov function, the training
+error is the input and $\epsFR$ the gain. The paper's central claim holds
+\emph{for the bounds}: the Fisher-Rao condition requires a human-data ratio
+growing like $n^{2\beta_0}$, against $n^{\beta_0}$ for the Euclidean one. But
+the bounds are sufficient and very conservative: in simulation, bigrams and a
+language model, a ratio of order one suffices, depending mostly on temperature
+and little on $n$. The gap has a clear cause: the theorem certifies stability,
+whereas collapse is a lack of fidelity, the bias of a perfectly stable
+equilibrium, which decays like $1/(1+\mu)$. Our findings are measurements on
+these three settings, not a proof; bounding the bias in Fisher-Rao is the
+natural next step. Finally, a natural-gradient KL regularizer is exactly
+equivalent to more human data and, with a good reference, saves much of it.
+Code: \url{https://github.com/xabieralbizu2/model-collapse-fisher-rao}.
+
+\begin{thebibliography}{9}\small
+\bibitem{marchi2026}
+M.~Marchi, J.~P.~Silvestre, B.~Gharesifard and P.~Tabuada.
+Preventing model collapse: a Fisher-Rao perspective on the dynamics of training
+with synthetic data. arXiv:2609.18878, 2026.
+
+\bibitem{gharesifard2025}
+B.~Gharesifard and P.~Tabuada. Preventing model collapse when training LLMs with
+synthetic data. \emph{IEEE 64th Conference on Decision and Control (CDC)},
+pp.~1124--1129, 2025.
+
+\bibitem{marchi2024heat}
+M.~Marchi, S.~Soatto, P.~Chaudhari and P.~Tabuada. Heat death of generative
+models in closed-loop learning. \emph{IEEE 63rd Conference on Decision and
+Control (CDC)}, pp.~1524--1530, 2024.
+
+\bibitem{shumailov2024}
+I.~Shumailov, Z.~Shumaylov, Y.~Zhao, N.~Papernot, R.~Anderson and Y.~Gal. AI
+models collapse when trained on recursively generated data. \emph{Nature},
+631(8022):755--759, 2024.
+
+\bibitem{villalobos2022}
+P.~Villalobos, J.~Sevilla, L.~Heim, T.~Besiroglu, M.~Hobbhahn and A.~Ho. Will we
+run out of data? An analysis of the limits of scaling datasets in machine
+learning. arXiv:2211.04325, 2022.
+
+\bibitem{eldan2023}
+R.~Eldan and Y.~Li. TinyStories: how small can language models be and still
+speak coherent English? arXiv:2305.07759, 2023.
+\end{thebibliography}
+
+\end{document}
